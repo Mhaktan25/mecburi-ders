@@ -31,14 +31,12 @@ class SessionAlarmReceiver : BroadcastReceiver() {
                         val toleranceMillis = settings.startToleranceMinutes * 60_000L
                         val deadlineMillis = System.currentTimeMillis() + toleranceMillis
 
-                        // Başlatılmama tolerans alarmını kur
                         container.alarmScheduler.scheduleNoShowDeadline(
                             sessionId = session.id,
                             scheduledAtMillis = scheduledAtMillis,
                             deadlineMillis = deadlineMillis
                         )
 
-                        // Tekrarlı oturumsa bir sonraki gün için alarmı şimdiden kur
                         if (session.repeatDaysMask != 0) {
                             container.alarmScheduler.scheduleSession(session)
                         }
@@ -78,7 +76,7 @@ class SessionAlarmReceiver : BroadcastReceiver() {
 
                         NotificationHelper.showSessionResultNotification(
                             context = context,
-                            title = "OTURUM KAÇIRILDI (BAŞARISIZ)",
+                            title = "OTURUM KAÇIRILDI",
                             message = "'$topicName' tolerans süresi içinde başlatılmadı. Üst üste başarısızlık: $failureStreak"
                         )
                     }

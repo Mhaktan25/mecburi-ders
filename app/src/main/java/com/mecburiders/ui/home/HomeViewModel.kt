@@ -3,8 +3,10 @@ package com.mecburiders.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.mecburiders.data.local.SecureKeyStorage
 import com.mecburiders.data.local.SettingsDataStore
 import com.mecburiders.data.local.entity.StudySessionEntity
+import com.mecburiders.data.repository.QuizRepository
 import com.mecburiders.data.repository.SessionRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,7 +16,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Duration
-import java.time.LocalDate
 import java.time.LocalDateTime
 
 data class NextSessionInfo(
@@ -27,12 +28,17 @@ data class HomeUiState(
     val otherSessions: List<StudySessionEntity> = emptyList(),
     val nextSession: NextSessionInfo? = null,
     val currentStreak: Int = 0,
-    val consecutiveFailures: Int = 0
+    val consecutiveFailures: Int = 0,
+    val totalPoolQuestions: Int = 0,
+    val hasGeminiKey: Boolean = false,
+    val greeting: String = "İyi çalışmalar"
 )
 
 class HomeViewModel(
     private val repository: SessionRepository,
-    settingsDataStore: SettingsDataStore
+    quizRepository: QuizRepository,
+    settingsDataStore: SettingsDataStore,
+    private val secureKeyStorage: SecureKeyStorage
 ) : ViewModel() {
 
     private val tickerFlow = flow {
@@ -45,8 +51,9 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = combine(
         repository.observeAllSessions(),
         settingsDataStore.settingsFlow,
+        quizRepository.observeTotalQuestionCount(),
         tickerFlow
-    ) { allSessions, settings, now ->
+    ) { allSessions, settings, poolCount, now ->
         val today = now.toLocalDate()
         val todayList = allSessions.filter { it.isScheduledForDate(today) }
         val otherList = allSessions.filterNot { it.isScheduledForDate(today) }
@@ -63,12 +70,22 @@ class HomeViewModel(
             )
         }
 
+        val greeting = when (now.hour) {
+            in 5..11 -> "Günaydın"
+            in 12..17 -> "İyi günler"
+            in 18..22 -> "İyi akşamlar"
+            else -> "Gece mesaisi"
+        }
+
         HomeUiState(
             todaySessions = todayList,
             otherSessions = otherList,
             nextSession = nextInfo,
             currentStreak = settings.currentStreak,
-            consecutiveFailures = settings.consecutiveFailures
+            consecutiveFailures = settings.consecutiveFailures,
+            totalPoolQuestions = poolCount,
+            hasGeminiKey = secureKeyStorage.hasGeminiApiKey(),
+            greeting = greeting
         )
     }.stateIn(
         scope = viewModelScope,
@@ -98,11 +115,13 @@ class HomeViewModel(
     companion object {
         fun factory(
             repository: SessionRepository,
-            settingsDataStore: SettingsDataStore
+            quizRepository: QuizRepository,
+            settingsDataStore: SettingsDataStore,
+            secureKeyStorage: SecureKeyStorage
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return HomeViewModel(repository, settingsDataStore) as T
+                return HomeViewModel(repository, quizRepository, settingsDataStore, secureKeyStorage) as T
             }
         }
     }

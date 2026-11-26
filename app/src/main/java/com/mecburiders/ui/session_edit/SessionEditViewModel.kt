@@ -1,10 +1,12 @@
 package com.mecburiders.ui.session_edit
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.mecburiders.data.local.entity.StudySessionEntity
 import com.mecburiders.data.repository.SessionRepository
+import com.mecburiders.domain.PdfPageExtractor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +22,12 @@ data class SessionEditUiState(
     val startMinute: Int = LocalTime.now().plusMinutes(2).minute,
     val durationMinutes: Int = 45,
     val repeatDaysMask: Int = 0,
+    val pdfUri: String? = null,
+    val pdfName: String? = null,
+    val pdfTotalPages: Int? = null,
+    val pdfStartPageText: String = "1",
+    val pdfEndPageText: String = "10",
+    val isInspectingPdf: Boolean = false,
     val enableAppLock: Boolean = true,
     val enableFileDeletion: Boolean = false,
     val enableShameSms: Boolean = false,
@@ -32,6 +40,7 @@ data class SessionEditUiState(
 
 class SessionEditViewModel(
     private val repository: SessionRepository,
+    private val pdfPageExtractor: PdfPageExtractor,
     sessionId: Long?
 ) : ViewModel() {
 
@@ -49,6 +58,10 @@ class SessionEditViewModel(
                         startMinute = session.startMinute,
                         durationMinutes = session.durationMinutes,
                         repeatDaysMask = session.repeatDaysMask,
+                        pdfUri = session.pdfUri,
+                        pdfName = session.pdfName,
+                        pdfStartPageText = (session.pdfStartPage ?: 1).toString(),
+                        pdfEndPageText = (session.pdfEndPage ?: 10).toString(),
                         enableAppLock = session.enableAppLock,
                         enableFileDeletion = session.enableFileDeletion,
                         enableShameSms = session.enableShameSms,
@@ -71,6 +84,46 @@ class SessionEditViewModel(
         _uiState.update { it.copy(repeatDaysMask = it.repeatDaysMask xor bit) }
     }
 
+    fun onPdfSelected(uri: Uri) {
+        _uiState.update { it.copy(isInspectingPdf = true, errorMessage = null) }
+        viewModelScope.launch {
+            try {
+                val meta = pdfPageExtractor.inspectPdf(uri)
+                _uiState.update {
+                    it.copy(
+                        pdfUri = uri.toString(),
+                        pdfName = meta.displayName,
+                        pdfTotalPages = meta.totalPages,
+                        pdfStartPageText = "1",
+                        pdfEndPageText = meta.totalPages.coerceAtMost(20).toString(),
+                        isInspectingPdf = false
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isInspectingPdf = false,
+                        errorMessage = "PDF okunamadı: ${e.message ?: "Bilinmeyen hata"}"
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearPdf() {
+        _uiState.update {
+            it.copy(pdfUri = null, pdfName = null, pdfTotalPages = null)
+        }
+    }
+
+    fun updatePdfStartPage(text: String) = _uiState.update {
+        it.copy(pdfStartPageText = text.filter { c -> c.isDigit() }.take(4), errorMessage = null)
+    }
+
+    fun updatePdfEndPage(text: String) = _uiState.update {
+        it.copy(pdfEndPageText = text.filter { c -> c.isDigit() }.take(4), errorMessage = null)
+    }
+
     fun setAppLock(enabled: Boolean) = _uiState.update { it.copy(enableAppLock = enabled) }
     fun setFileDeletion(enabled: Boolean) = _uiState.update { it.copy(enableFileDeletion = enabled) }
     fun setShameSms(enabled: Boolean) = _uiState.update { it.copy(enableShameSms = enabled) }
@@ -83,6 +136,23 @@ class SessionEditViewModel(
         if (trimmedTopic.isEmpty()) {
             _uiState.update { it.copy(errorMessage = "Konu adı boş bırakılamaz.") }
             return
+        }
+
+        var startPage: Int? = null
+        var endPage: Int? = null
+        if (!state.pdfUri.isNullOrBlank()) {
+            val s = state.pdfStartPageText.toIntOrNull()
+            val e = state.pdfEndPageText.toIntOrNull()
+            if (s == null || e == null || s < 1 || e < s) {
+                _uiState.update { it.copy(errorMessage = "Geçerli bir PDF sayfa aralığı gir (örn. 1 - 15).") }
+                return
+            }
+            if (e - s > 40) {
+                _uiState.update { it.copy(errorMessage = "Tek seferde en fazla 40 sayfa aralığı seçebilirsin.") }
+                return
+            }
+            startPage = s
+            endPage = e
         }
 
         val lightOverride = state.lightThresholdText.toIntOrNull()?.coerceIn(1, 100)
@@ -109,6 +179,10 @@ class SessionEditViewModel(
             repeatDaysMask = state.repeatDaysMask,
             oneTimeDateEpochDay = oneTimeEpochDay,
             isActive = state.existingEntity?.isActive ?: true,
+            pdfUri = state.pdfUri,
+            pdfName = state.pdfName,
+            pdfStartPage = startPage,
+            pdfEndPage = endPage,
             enableAppLock = state.enableAppLock,
             enableFileDeletion = state.enableFileDeletion,
             enableShameSms = state.enableShameSms,
@@ -133,11 +207,12 @@ class SessionEditViewModel(
     companion object {
         fun factory(
             repository: SessionRepository,
+            pdfPageExtractor: PdfPageExtractor,
             sessionId: Long?
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return SessionEditViewModel(repository, sessionId) as T
+                return SessionEditViewModel(repository, pdfPageExtractor, sessionId) as T
             }
         }
     }

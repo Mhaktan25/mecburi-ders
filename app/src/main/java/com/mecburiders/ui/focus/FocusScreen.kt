@@ -13,14 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +26,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,23 +42,31 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mecburiders.service.FocusPhase
 import com.mecburiders.service.FocusStateHolder
 import com.mecburiders.ui.theme.AccentAmber
-import com.mecburiders.ui.theme.CardElevated
-import com.mecburiders.ui.theme.DangerRed
-import com.mecburiders.ui.theme.DangerSurface
-import com.mecburiders.ui.theme.PureBlack
-import com.mecburiders.ui.theme.SuccessGreen
-import com.mecburiders.ui.theme.TextSecondary
+import com.mecburiders.ui.theme.BentoCard
+import com.mecburiders.ui.theme.CanvasBone
+import com.mecburiders.ui.theme.DangerCrimson
+import com.mecburiders.ui.theme.DangerSoftBg
+import com.mecburiders.ui.theme.EditorialSans
+import com.mecburiders.ui.theme.EditorialSerif
+import com.mecburiders.ui.theme.TextEspresso
+import com.mecburiders.ui.theme.TextStone
 import kotlinx.coroutines.launch
 
 @Composable
 fun FocusScreen(
+    onProceedToQuiz: (Long) -> Unit,
     onFinishToHome: () -> Unit
 ) {
     val state by FocusStateHolder.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Odak aktifken geri tuşuyla çıkışı engelle
+    LaunchedEffect(state.phase, state.sessionId) {
+        if (state.phase == FocusPhase.READY_FOR_QUIZ && state.sessionId > 0L) {
+            onProceedToQuiz(state.sessionId)
+        }
+    }
+
     BackHandler(enabled = state.phase == FocusPhase.RUNNING) {
         scope.launch {
             snackbarHostState.showSnackbar("Odak oturumu aktif! Uygulamadan çıkarsan ceza sayacı başlar.")
@@ -69,13 +75,13 @@ fun FocusScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = PureBlack
+        containerColor = CanvasBone
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(24.dp),
+                .padding(20.dp),
             contentAlignment = Alignment.Center
         ) {
             when (state.phase) {
@@ -87,178 +93,159 @@ fun FocusScreen(
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.LockClock,
                             contentDescription = null,
                             tint = AccentAmber,
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(44.dp)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = "ODAK MODU AKTİF",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = AccentAmber
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AccentAmber,
+                            fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = state.topicName,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White,
+                            fontFamily = EditorialSerif,
+                            fontSize = 28.sp,
+                            color = TextEspresso,
                             textAlign = TextAlign.Center
                         )
 
-                        Spacer(modifier = Modifier.height(36.dp))
-
-                        Text(
-                            text = formatTimer(state.remainingSeconds),
-                            fontSize = 64.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
-                        )
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        LinearProgressIndicator(
-                            progress = { progress.coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .clip(RoundedCornerShape(5.dp)),
-                            color = AccentAmber,
-                            trackColor = CardElevated
-                        )
-
-                        Spacer(modifier = Modifier.height(32.dp))
+                        BentoCard(modifier = Modifier.fillMaxWidth(), highlighted = true) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = formatTimer(state.remainingSeconds),
+                                    fontFamily = EditorialSans,
+                                    fontSize = 60.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextEspresso
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                LinearProgressIndicator(
+                                    progress = { progress.coerceIn(0f, 1f) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(8.dp)
+                                        .clip(RoundedCornerShape(4.dp)),
+                                    color = AccentAmber,
+                                    trackColor = CanvasBone
+                                )
+                            }
+                        }
 
                         if (state.leftAppSeconds > 0) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = DangerSurface)
-                            ) {
+                            BentoCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(
-                                    modifier = Modifier.padding(16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(DangerSoftBg)
+                                        .padding(16.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Warning,
-                                        contentDescription = null,
-                                        tint = DangerRed
-                                    )
+                                    Icon(Icons.Default.Warning, contentDescription = null, tint = DangerCrimson)
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = "Uygulamadan Ayrılma Süresi: ${state.leftAppSeconds} / ${state.leaveToleranceSeconds} sn",
+                                        text = "Ayrılma Süresi: ${state.leftAppSeconds} / ${state.leaveToleranceSeconds} sn",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = DangerRed,
-                                        textAlign = TextAlign.Center
+                                        color = DangerCrimson
                                     )
                                     Text(
                                         text = "Süre dolarsa oturum otomatik BAŞARISIZ sayılır.",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = Color(0xFFFFB4B5),
+                                        color = DangerCrimson,
                                         textAlign = TextAlign.Center
                                     )
                                 }
                             }
                         } else {
                             Text(
-                                text = "Başka bir uygulamaya geçersen ayrılma sayacı başlar.\nEkranı kilitleyerek notlarından çalışabilirsin.",
+                                text = "Başka uygulamaya geçersen ayrılma sayacı başlar.\nEkranı kilitleyerek notlarından çalışabilirsin.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary,
+                                color = TextStone,
                                 textAlign = TextAlign.Center
                             )
                         }
                     }
                 }
 
-                FocusPhase.COMPLETED_SUCCESS -> {
-                    ResultContent(
-                        isSuccess = true,
-                        title = "OTURUM TAMAMLANDI",
-                        message = state.resultMessage,
-                        onBackHome = {
-                            FocusStateHolder.resetToIdle()
-                            onFinishToHome()
-                        }
+                FocusPhase.READY_FOR_QUIZ -> {
+                    Text(
+                        text = "Doğrulama sınavı hazırlanıyor...",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextEspresso
                     )
                 }
 
                 FocusPhase.FAILED_LEFT_APP -> {
-                    ResultContent(
-                        isSuccess = false,
-                        title = "OTURUM BAŞARISIZ",
-                        message = state.resultMessage,
-                        onBackHome = {
-                            FocusStateHolder.resetToIdle()
-                            onFinishToHome()
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Error,
+                            contentDescription = null,
+                            tint = DangerCrimson,
+                            modifier = Modifier.size(72.dp)
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Oturum Başarısız",
+                            fontFamily = EditorialSerif,
+                            fontSize = 30.sp,
+                            color = DangerCrimson
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = state.resultMessage,
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(28.dp))
+                        Button(
+                            onClick = {
+                                FocusStateHolder.resetToIdle()
+                                onFinishToHome()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AccentAmber,
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text("Ana Ekrana Dön")
                         }
-                    )
+                    }
                 }
 
                 FocusPhase.IDLE -> {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "Aktif odak oturumu bulunmuyor.",
+                            text = "Aktif odak oturumu yok.",
                             style = MaterialTheme.typography.titleLarge,
-                            color = TextSecondary
+                            color = TextStone
                         )
-                        Spacer(modifier = Modifier.height(20.dp))
-                        Button(onClick = onFinishToHome) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = onFinishToHome,
+                            colors = ButtonDefaults.buttonColors(containerColor = AccentAmber, contentColor = Color.White)
+                        ) {
                             Text("Ana Ekrana Dön")
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ResultContent(
-    isSuccess: Boolean,
-    title: String,
-    message: String,
-    onBackHome: () -> Unit
-) {
-    val accent = if (isSuccess) SuccessGreen else DangerRed
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = if (isSuccess) Icons.Default.CheckCircle else Icons.Default.Error,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(80.dp)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = accent
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = Color.White,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(36.dp))
-        Button(
-            onClick = onBackHome,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(58.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AccentAmber,
-                contentColor = Color(0xFF1A1200)
-            )
-        ) {
-            Text("Ana Ekrana Dön", style = MaterialTheme.typography.labelLarge)
         }
     }
 }

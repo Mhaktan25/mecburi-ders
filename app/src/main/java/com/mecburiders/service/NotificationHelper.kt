@@ -60,7 +60,7 @@ object NotificationHelper {
             "Uyarı ve Sonuç Bildirimleri",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Uygulamadan çıkış uyarısı ve oturum başarısızlık bildirimleri."
+            description = "Uygulamadan çıkış uyarısı ve oturum bildirimleri."
             enableVibration(true)
         }
 
@@ -95,7 +95,7 @@ object NotificationHelper {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ALARM)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("MECBURİ DERS BAŞLIYOR!")
+            .setContentTitle("MECBURİ DERS BAŞLIYOR")
             .setContentText("$topicName ($durationMinutes dk) — Başlatmak için dokun")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -105,8 +105,7 @@ object NotificationHelper {
             .setContentIntent(fullScreenPendingIntent)
             .build()
 
-        val manager = context.getSystemService(NotificationManager::class.java)
-        manager?.notify(NOTIF_ID_ALARM, notification)
+        context.getSystemService(NotificationManager::class.java)?.notify(NOTIF_ID_ALARM, notification)
     }
 
     fun cancelAlarmNotification(context: Context) {
@@ -178,9 +177,10 @@ object NotificationHelper {
         context.getSystemService(NotificationManager::class.java)?.cancel(NOTIF_ID_LEAVE_WARNING)
     }
 
-    fun showSessionResultNotification(context: Context, title: String, message: String) {
+    fun showSessionResultNotification(context: Context, title: String, message: String, openFocus: Boolean = false) {
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_OPEN_FOCUS, openFocus)
         }
         val pendingIntent = PendingIntent.getActivity(
             context,

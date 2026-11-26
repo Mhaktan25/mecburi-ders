@@ -45,10 +45,14 @@ import androidx.compose.ui.unit.sp
 import com.mecburiders.MainActivity
 import com.mecburiders.service.FocusForegroundService
 import com.mecburiders.ui.theme.AccentAmber
-import com.mecburiders.ui.theme.DangerRed
+import com.mecburiders.ui.theme.BentoCard
+import com.mecburiders.ui.theme.CanvasBone
+import com.mecburiders.ui.theme.DangerCrimson
+import com.mecburiders.ui.theme.EditorialSans
+import com.mecburiders.ui.theme.EditorialSerif
 import com.mecburiders.ui.theme.MecburiDersTheme
-import com.mecburiders.ui.theme.PureBlack
-import com.mecburiders.ui.theme.TextSecondary
+import com.mecburiders.ui.theme.TextEspresso
+import com.mecburiders.ui.theme.TextStone
 import kotlinx.coroutines.delay
 
 class SessionAlarmActivity : ComponentActivity() {
@@ -189,66 +193,78 @@ private fun AlarmFullScreenUi(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PureBlack)
-            .padding(28.dp),
+            .background(CanvasBone)
+            .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
             imageVector = Icons.Default.Alarm,
             contentDescription = null,
-            tint = DangerRed,
-            modifier = Modifier.size(72.dp)
+            tint = DangerCrimson,
+            modifier = Modifier.size(60.dp)
         )
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = "MECBURİ DERS VAKTİ",
-            style = MaterialTheme.typography.titleMedium,
-            color = DangerRed,
+            style = MaterialTheme.typography.labelMedium,
+            color = DangerCrimson,
             fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = topicName,
-            style = MaterialTheme.typography.headlineLarge,
-            color = Color.White,
-            textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Hedef Süre: $durationMinutes dakika",
-            style = MaterialTheme.typography.titleMedium,
-            color = TextSecondary
-        )
-        Spacer(modifier = Modifier.height(36.dp))
-        Text(
-            text = "Başlatmak için kalan tolerans",
-            style = MaterialTheme.typography.bodyLarge,
-            color = TextSecondary
+            text = topicName,
+            fontFamily = EditorialSerif,
+            fontSize = 32.sp,
+            color = TextEspresso,
+            textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "%02d:%02d".format(min, sec),
-            fontSize = 48.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = AccentAmber
+            text = "Hedef Süre: $durationMinutes dakika",
+            style = MaterialTheme.typography.bodyLarge,
+            color = TextStone
         )
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(28.dp))
+
+        BentoCard(modifier = Modifier.fillMaxWidth(), highlighted = true) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "BAŞLATMAK İÇİN KALAN TOLERANS",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "%02d:%02d".format(min, sec),
+                    fontFamily = EditorialSans,
+                    fontSize = 48.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextEspresso
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
         Button(
             onClick = onStartClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp),
-            shape = RoundedCornerShape(20.dp),
+                .height(64.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccentAmber,
-                contentColor = Color(0xFF1A1200)
+                contentColor = Color.White
             )
         ) {
             Text(
                 text = "OTURUMU BAŞLAT",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
             )
         }
     }

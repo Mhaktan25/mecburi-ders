@@ -53,6 +53,8 @@ class FocusForegroundService : Service() {
             FocusStateHolder.startFocus(
                 sessionId = sessionId,
                 topicName = topicName,
+                scheduledAtMillis = scheduledAtMillis,
+                startedAtMillis = startedAtMillis,
                 totalSeconds = totalSeconds,
                 leaveToleranceSeconds = leaveTolerance
             )
@@ -109,7 +111,7 @@ class FocusForegroundService : Service() {
                         FocusStateHolder.finishFailedLeftApp(msg)
                         NotificationHelper.showSessionResultNotification(
                             this@FocusForegroundService,
-                            "OTURUM BAŞARISIZ!",
+                            "OTURUM BAŞARISIZ",
                             msg
                         )
                         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -131,27 +133,14 @@ class FocusForegroundService : Service() {
                 )
             }
 
-            // Süre başarıyla tamamlandı (Aşama 3'te buradan doğrulama sınavına geçilecek)
             if (isActive && remaining <= 0) {
                 NotificationHelper.cancelLeaveWarning(this@FocusForegroundService)
-                app.container.settingsDataStore.recordSessionSuccess()
-                app.container.database.sessionLogDao().insertLog(
-                    SessionLogEntity(
-                        sessionId = sessionId,
-                        topicName = topicName,
-                        scheduledAtMillis = scheduledAtMillis,
-                        startedAtMillis = startedAtMillis,
-                        endedAtMillis = System.currentTimeMillis(),
-                        status = "PASSED",
-                        leftAppSeconds = leftSeconds
-                    )
-                )
-                val msg = "'$topicName' odak süresi tamamlandı! (Aşama 3'te burada yapay zeka doğrulama sınavı başlayacak.)"
-                FocusStateHolder.finishSuccess(msg)
+                FocusStateHolder.markReadyForQuiz()
                 NotificationHelper.showSessionResultNotification(
-                    this@FocusForegroundService,
-                    "Odak Süresi Tamamlandı",
-                    msg
+                    context = this@FocusForegroundService,
+                    title = "Odak Bitti — Doğrulama Sınavı Hazır",
+                    message = "'$topicName' oturumunu tamamlamak için doğrulama sınavına gir.",
+                    openFocus = true
                 )
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()

@@ -14,13 +14,11 @@ data class StudySessionEntity(
     val startHour: Int,
     val startMinute: Int,
     val durationMinutes: Int,
-    /** Bitmask: Pzt=1, Sal=2, Çar=4, Per=8, Cum=16, Cmt=32, Paz=64. 0 ise tek seferlik. */
     val repeatDaysMask: Int = 0,
-    /** Tek seferlik oturumun hedeflendiği gün (epochDay). */
     val oneTimeDateEpochDay: Long? = null,
     val isActive: Boolean = true,
 
-    // PDF ve sayfa aralığı (Aşama 3'te doldurulacak)
+    // PDF ve sayfa aralığı
     val pdfUri: String? = null,
     val pdfName: String? = null,
     val pdfStartPage: Int? = null,
@@ -31,13 +29,22 @@ data class StudySessionEntity(
     val enableFileDeletion: Boolean = false,
     val enableShameSms: Boolean = false,
 
-    // Oturum bazlı opsiyonel eşikler (null ise global ayar kullanılır)
+    // Oturum bazlı opsiyonel eşikler
     val lightThresholdOverride: Int? = null,
     val heavyThresholdOverride: Int? = null,
 
     val createdAtMillis: Long = System.currentTimeMillis()
 ) {
     fun formattedTime(): String = "%02d:%02d".format(startHour, startMinute)
+
+    fun hasPdf(): Boolean = !pdfUri.isNullOrBlank()
+
+    fun questionSourceKey(): String? {
+        val uri = pdfUri ?: return null
+        val start = pdfStartPage ?: 1
+        val end = pdfEndPage ?: start
+        return "${uri.hashCode()}_${start}_${end}"
+    }
 
     fun isScheduledForDate(date: LocalDate): Boolean {
         if (repeatDaysMask == 0) {
@@ -75,8 +82,8 @@ data class StudySessionEntity(
             val date = oneTimeDateEpochDay?.let { LocalDate.ofEpochDay(it) }
             val today = LocalDate.now()
             return when (date) {
-                today -> "Bugün (Tek sefer)"
-                today.plusDays(1) -> "Yarın (Tek sefer)"
+                today -> "Bugün • Tek sefer"
+                today.plusDays(1) -> "Yarın • Tek sefer"
                 else -> "Tek seferlik"
             }
         }

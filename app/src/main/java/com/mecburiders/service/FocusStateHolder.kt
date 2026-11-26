@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.update
 enum class FocusPhase {
     IDLE,
     RUNNING,
-    COMPLETED_SUCCESS,
+    READY_FOR_QUIZ,
     FAILED_LEFT_APP
 }
 
@@ -16,6 +16,8 @@ data class FocusUiState(
     val phase: FocusPhase = FocusPhase.IDLE,
     val sessionId: Long = 0L,
     val topicName: String = "",
+    val scheduledAtMillis: Long = 0L,
+    val startedAtMillis: Long = 0L,
     val totalSeconds: Int = 0,
     val remainingSeconds: Int = 0,
     val leftAppSeconds: Int = 0,
@@ -42,6 +44,8 @@ object FocusStateHolder {
     fun startFocus(
         sessionId: Long,
         topicName: String,
+        scheduledAtMillis: Long,
+        startedAtMillis: Long,
         totalSeconds: Int,
         leaveToleranceSeconds: Int
     ) {
@@ -49,6 +53,8 @@ object FocusStateHolder {
             phase = FocusPhase.RUNNING,
             sessionId = sessionId,
             topicName = topicName,
+            scheduledAtMillis = scheduledAtMillis,
+            startedAtMillis = startedAtMillis,
             totalSeconds = totalSeconds,
             remainingSeconds = totalSeconds,
             leftAppSeconds = 0,
@@ -71,12 +77,11 @@ object FocusStateHolder {
         }
     }
 
-    fun finishSuccess(message: String) {
+    fun markReadyForQuiz() {
         _state.update {
             it.copy(
-                phase = FocusPhase.COMPLETED_SUCCESS,
-                remainingSeconds = 0,
-                resultMessage = message
+                phase = FocusPhase.READY_FOR_QUIZ,
+                remainingSeconds = 0
             )
         }
     }

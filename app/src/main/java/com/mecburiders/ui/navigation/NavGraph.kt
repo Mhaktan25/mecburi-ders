@@ -12,8 +12,11 @@ import com.mecburiders.AppContainer
 import com.mecburiders.ui.focus.FocusScreen
 import com.mecburiders.ui.home.HomeScreen
 import com.mecburiders.ui.home.HomeViewModel
+import com.mecburiders.ui.quiz.QuizScreen
+import com.mecburiders.ui.quiz.QuizViewModel
 import com.mecburiders.ui.session_edit.SessionEditScreen
 import com.mecburiders.ui.session_edit.SessionEditViewModel
+import com.mecburiders.ui.settings.SettingsScreen
 
 @Composable
 fun MecburiDersNavGraph(
@@ -35,7 +38,9 @@ fun MecburiDersNavGraph(
             val vm: HomeViewModel = viewModel(
                 factory = HomeViewModel.factory(
                     container.sessionRepository,
-                    container.settingsDataStore
+                    container.quizRepository,
+                    container.settingsDataStore,
+                    container.secureKeyStorage
                 )
             )
             HomeScreen(
@@ -44,6 +49,16 @@ fun MecburiDersNavGraph(
                 onEditSessionClick = { id -> navController.navigate("session_edit?sessionId=$id") },
                 onOpenFocusScreen = {
                     navController.navigate("focus") {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenQuizScreen = { sessionId ->
+                    navController.navigate("quiz/$sessionId") {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenSettingsClick = {
+                    navController.navigate("settings") {
                         launchSingleTop = true
                     }
                 }
@@ -62,6 +77,7 @@ fun MecburiDersNavGraph(
             val vm: SessionEditViewModel = viewModel(
                 factory = SessionEditViewModel.factory(
                     container.sessionRepository,
+                    container.pdfPageExtractor,
                     sessionId
                 )
             )
@@ -73,9 +89,42 @@ fun MecburiDersNavGraph(
 
         composable("focus") {
             FocusScreen(
+                onProceedToQuiz = { sessionId ->
+                    navController.navigate("quiz/$sessionId") {
+                        popUpTo("home") { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
                 onFinishToHome = {
                     navController.popBackStack("home", inclusive = false)
                 }
+            )
+        }
+
+        composable(
+            route = "quiz/{sessionId}",
+            arguments = listOf(navArgument("sessionId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val sessionId = backStackEntry.arguments?.getLong("sessionId") ?: -1L
+            val vm: QuizViewModel = viewModel(
+                factory = QuizViewModel.factory(
+                    container.quizRepository,
+                    sessionId
+                )
+            )
+            QuizScreen(
+                viewModel = vm,
+                onDone = {
+                    navController.popBackStack("home", inclusive = false)
+                }
+            )
+        }
+
+        composable("settings") {
+            SettingsScreen(
+                settingsDataStore = container.settingsDataStore,
+                secureKeyStorage = container.secureKeyStorage,
+                onBack = { navController.popBackStack() }
             )
         }
     }

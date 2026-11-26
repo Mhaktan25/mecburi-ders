@@ -19,8 +19,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
         )
         handleIncomingIntent(intent)
 
@@ -42,8 +48,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
+        val phase = FocusStateHolder.state.value.phase
         val shouldOpenFocus = intent?.getBooleanExtra(EXTRA_OPEN_FOCUS, false) == true ||
-            FocusStateHolder.state.value.phase == FocusPhase.RUNNING
+            phase == FocusPhase.RUNNING ||
+            phase == FocusPhase.READY_FOR_QUIZ
         if (shouldOpenFocus) {
             openFocusTrigger.value += 1
         }
