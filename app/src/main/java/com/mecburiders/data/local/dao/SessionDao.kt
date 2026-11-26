@@ -14,6 +14,9 @@ interface SessionDao {
     @Query("SELECT * FROM study_sessions ORDER BY startHour ASC, startMinute ASC")
     fun observeAllSessions(): Flow<List<StudySessionEntity>>
 
+    @Query("SELECT * FROM study_sessions WHERE isActive = 1")
+    suspend fun getAllActiveSessions(): List<StudySessionEntity>
+
     @Query("SELECT * FROM study_sessions WHERE id = :id LIMIT 1")
     suspend fun getSessionById(id: Long): StudySessionEntity?
 

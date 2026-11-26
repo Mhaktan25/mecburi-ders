@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,7 +61,7 @@ import com.mecburiders.ui.theme.CardElevated
 import com.mecburiders.ui.theme.DangerRed
 import com.mecburiders.ui.theme.TextSecondary
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SessionEditScreen(
     viewModel: SessionEditViewModel,
@@ -101,7 +103,6 @@ fun SessionEditScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // 1. Konu Adı
             OutlinedTextField(
                 value = state.topicName,
                 onValueChange = viewModel::updateTopic,
@@ -111,7 +112,6 @@ fun SessionEditScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // 2. Başlangıç Saati
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -138,24 +138,22 @@ fun SessionEditScreen(
                 }
             }
 
-            // 3. Çalışma Süresi
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Çalışma Süresi: ${state.durationMinutes} dakika", style = MaterialTheme.typography.titleMedium)
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(25, 45, 60, 90, 120).forEach { preset ->
+                    listOf(1, 25, 45, 60, 90, 120).forEach { preset ->
                         FilterChip(
                             selected = state.durationMinutes == preset,
                             onClick = { viewModel.updateDuration(preset) },
-                            label = { Text("$preset dk") }
+                            label = { Text(if (preset == 1) "1 dk (Test)" else "$preset dk") }
                         )
                     }
                 }
             }
 
-            // 4. Tekrar Günleri
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Tekrar Günleri", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -188,7 +186,6 @@ fun SessionEditScreen(
                 }
             }
 
-            // 5. PDF Alanı (Aşama 3 yer tutucu)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -205,7 +202,6 @@ fun SessionEditScreen(
                 }
             }
 
-            // 6. Ceza Kuralları
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Aktif Cezalar (Onay Penceresiz)", style = MaterialTheme.typography.titleMedium)
 
@@ -232,7 +228,6 @@ fun SessionEditScreen(
                 )
             }
 
-            // 7. Özel Eşikler
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Özel Sınav Eşikleri (Boş bırakılırsa %60 / %30)", style = MaterialTheme.typography.titleMedium)
                 Row(

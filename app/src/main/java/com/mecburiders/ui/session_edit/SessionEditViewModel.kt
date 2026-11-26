@@ -16,8 +16,8 @@ import java.time.LocalTime
 data class SessionEditUiState(
     val sessionId: Long = 0L,
     val topicName: String = "",
-    val startHour: Int = LocalTime.now().plusHours(1).hour,
-    val startMinute: Int = 0,
+    val startHour: Int = LocalTime.now().plusMinutes(2).hour,
+    val startMinute: Int = LocalTime.now().plusMinutes(2).minute,
     val durationMinutes: Int = 45,
     val repeatDaysMask: Int = 0,
     val enableAppLock: Boolean = true,
@@ -64,7 +64,7 @@ class SessionEditViewModel(
 
     fun updateTopic(value: String) = _uiState.update { it.copy(topicName = value, errorMessage = null) }
     fun updateTime(hour: Int, minute: Int) = _uiState.update { it.copy(startHour = hour, startMinute = minute) }
-    fun updateDuration(minutes: Int) = _uiState.update { it.copy(durationMinutes = minutes.coerceIn(5, 360)) }
+    fun updateDuration(minutes: Int) = _uiState.update { it.copy(durationMinutes = minutes.coerceIn(1, 360)) }
 
     fun toggleRepeatDay(dayIndex: Int) {
         val bit = 1 shl dayIndex

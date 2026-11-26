@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "mecburi_settings")
@@ -43,5 +45,26 @@ class SettingsDataStore(private val context: Context) {
             leaveAppToleranceSeconds = prefs[Keys.LEAVE_TOLERANCE_SEC] ?: 60,
             isTestMode = prefs[Keys.IS_TEST_MODE] ?: true
         )
+    }
+
+    suspend fun getCurrentSettings(): AppSettings = settingsFlow.first()
+
+    suspend fun recordSessionSuccess() {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.CURRENT_STREAK] ?: 0
+            prefs[Keys.CURRENT_STREAK] = current + 1
+            prefs[Keys.CONSECUTIVE_FAILURES] = 0
+        }
+    }
+
+    suspend fun recordSessionFailure(): Int {
+        var newFailureCount = 1
+        context.dataStore.edit { prefs ->
+            val currentFailures = prefs[Keys.CONSECUTIVE_FAILURES] ?: 0
+            newFailureCount = currentFailures + 1
+            prefs[Keys.CONSECUTIVE_FAILURES] = newFailureCount
+            prefs[Keys.CURRENT_STREAK] = 0
+        }
+        return newFailureCount
     }
 }
