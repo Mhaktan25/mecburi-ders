@@ -314,7 +314,7 @@ fun SessionEditScreen(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("Oturumu Sil") },
-            text = { Text(""${state.topicName}" oturumu silinsin mi?") },
+            text = { Text("'${state.topicName}' oturumu silinsin mi?") },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
