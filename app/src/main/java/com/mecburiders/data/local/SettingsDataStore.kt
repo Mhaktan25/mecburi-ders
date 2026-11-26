@@ -1,0 +1,47 @@
+package com.mecburiders.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "mecburi_settings")
+
+data class AppSettings(
+    val currentStreak: Int = 0,
+    val consecutiveFailures: Int = 0,
+    val defaultLightThreshold: Int = 60,
+    val defaultHeavyThreshold: Int = 30,
+    val startToleranceMinutes: Int = 10,
+    val leaveAppToleranceSeconds: Int = 60,
+    val isTestMode: Boolean = true
+)
+
+class SettingsDataStore(private val context: Context) {
+
+    private object Keys {
+        val CURRENT_STREAK = intPreferencesKey("current_streak")
+        val CONSECUTIVE_FAILURES = intPreferencesKey("consecutive_failures")
+        val LIGHT_THRESHOLD = intPreferencesKey("light_threshold")
+        val HEAVY_THRESHOLD = intPreferencesKey("heavy_threshold")
+        val START_TOLERANCE_MIN = intPreferencesKey("start_tolerance_min")
+        val LEAVE_TOLERANCE_SEC = intPreferencesKey("leave_tolerance_sec")
+        val IS_TEST_MODE = booleanPreferencesKey("is_test_mode")
+    }
+
+    val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
+        AppSettings(
+            currentStreak = prefs[Keys.CURRENT_STREAK] ?: 0,
+            consecutiveFailures = prefs[Keys.CONSECUTIVE_FAILURES] ?: 0,
+            defaultLightThreshold = prefs[Keys.LIGHT_THRESHOLD] ?: 60,
+            defaultHeavyThreshold = prefs[Keys.HEAVY_THRESHOLD] ?: 30,
+            startToleranceMinutes = prefs[Keys.START_TOLERANCE_MIN] ?: 10,
+            leaveAppToleranceSeconds = prefs[Keys.LEAVE_TOLERANCE_SEC] ?: 60,
+            isTestMode = prefs[Keys.IS_TEST_MODE] ?: true
+        )
+    }
+}
