@@ -244,7 +244,7 @@ class GeminiApiClient {
             .post(body)
             .build()
 
-        client.newCall(request).execute().use { response ->
+        return client.newCall(request).execute().use { response ->
             val responseText = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 val errMsg = try {
