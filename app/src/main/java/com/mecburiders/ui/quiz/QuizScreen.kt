@@ -91,7 +91,7 @@ fun QuizScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Seçilen PDF sayfalarından doğrulama soruları hazırlanıyor.\n(Havuzda varsa anında açılır.)",
+                            text = state.loadingStatus,
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center
                         )
@@ -314,6 +314,13 @@ fun QuizScreen(
                                     color = AccentForest,
                                     fontWeight = FontWeight.SemiBold
                                 )
+                                if (review.sourceSnippet.isNotBlank()) {
+                                    Text(
+                                        text = "Slayt kanıtı: ${review.sourceSnippet}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextStone
+                                    )
+                                }
                             }
                         }
                     }

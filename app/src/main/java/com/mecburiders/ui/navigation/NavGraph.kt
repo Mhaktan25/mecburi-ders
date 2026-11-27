@@ -77,6 +77,7 @@ fun MecburiDersNavGraph(
             val vm: SessionEditViewModel = viewModel(
                 factory = SessionEditViewModel.factory(
                     container.sessionRepository,
+                    container.quizRepository,
                     container.pdfPageExtractor,
                     sessionId
                 )

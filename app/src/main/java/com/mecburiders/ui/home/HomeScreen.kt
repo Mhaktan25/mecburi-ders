@@ -604,7 +604,7 @@ private fun SessionCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "${session.pdfName ?: "PDF"} (s. ${session.pdfStartPage ?: 1}-${session.pdfEndPage ?: 1})",
+                        text = session.formatPdfSummary(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = AccentForest,
                         fontWeight = FontWeight.Medium,

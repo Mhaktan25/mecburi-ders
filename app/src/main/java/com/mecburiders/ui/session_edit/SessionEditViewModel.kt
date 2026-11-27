@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.mecburiders.data.local.entity.StudySessionEntity
+import com.mecburiders.data.repository.PoolBuildResult
+import com.mecburiders.data.repository.QuizRepository
 import com.mecburiders.data.repository.SessionRepository
 import com.mecburiders.domain.PdfPageExtractor
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,9 +27,13 @@ data class SessionEditUiState(
     val pdfUri: String? = null,
     val pdfName: String? = null,
     val pdfTotalPages: Int? = null,
+    val useFullPdf: Boolean = true,
     val pdfStartPageText: String = "1",
     val pdfEndPageText: String = "10",
     val isInspectingPdf: Boolean = false,
+    val existingPoolCount: Int = 0,
+    val isBuildingPool: Boolean = false,
+    val poolBuildStatus: String? = null,
     val enableAppLock: Boolean = true,
     val enableFileDeletion: Boolean = false,
     val enableShameSms: Boolean = false,
@@ -40,6 +46,7 @@ data class SessionEditUiState(
 
 class SessionEditViewModel(
     private val repository: SessionRepository,
+    private val quizRepository: QuizRepository,
     private val pdfPageExtractor: PdfPageExtractor,
     sessionId: Long?
 ) : ViewModel() {
@@ -51,6 +58,9 @@ class SessionEditViewModel(
         if (sessionId != null && sessionId > 0L) {
             viewModelScope.launch {
                 repository.getById(sessionId)?.let { session ->
+                    val poolCount = session.questionSourceKey()?.let {
+                        quizRepository.countPoolForKey(it)
+                    } ?: 0
                     _uiState.value = SessionEditUiState(
                         sessionId = session.id,
                         topicName = session.topicName,
@@ -60,8 +70,11 @@ class SessionEditViewModel(
                         repeatDaysMask = session.repeatDaysMask,
                         pdfUri = session.pdfUri,
                         pdfName = session.pdfName,
+                        pdfTotalPages = if (session.useFullPdf) session.pdfEndPage else null,
+                        useFullPdf = session.useFullPdf,
                         pdfStartPageText = (session.pdfStartPage ?: 1).toString(),
                         pdfEndPageText = (session.pdfEndPage ?: 10).toString(),
+                        existingPoolCount = poolCount,
                         enableAppLock = session.enableAppLock,
                         enableFileDeletion = session.enableFileDeletion,
                         enableShameSms = session.enableShameSms,
@@ -85,17 +98,21 @@ class SessionEditViewModel(
     }
 
     fun onPdfSelected(uri: Uri) {
-        _uiState.update { it.copy(isInspectingPdf = true, errorMessage = null) }
+        _uiState.update { it.copy(isInspectingPdf = true, errorMessage = null, poolBuildStatus = null) }
         viewModelScope.launch {
             try {
                 val meta = pdfPageExtractor.inspectPdf(uri)
+                val fullKey = "${uri.toString().hashCode()}_FULL_${meta.totalPages}"
+                val count = quizRepository.countPoolForKey(fullKey)
                 _uiState.update {
                     it.copy(
                         pdfUri = uri.toString(),
                         pdfName = meta.displayName,
                         pdfTotalPages = meta.totalPages,
+                        useFullPdf = true,
                         pdfStartPageText = "1",
-                        pdfEndPageText = meta.totalPages.coerceAtMost(20).toString(),
+                        pdfEndPageText = meta.totalPages.toString(),
+                        existingPoolCount = count,
                         isInspectingPdf = false
                     )
                 }
@@ -110,18 +127,129 @@ class SessionEditViewModel(
         }
     }
 
+    fun setUseFullPdf(full: Boolean) {
+        _uiState.update { state ->
+            val endText = if (full && state.pdfTotalPages != null) {
+                state.pdfTotalPages.toString()
+            } else {
+                state.pdfEndPageText
+            }
+            state.copy(
+                useFullPdf = full,
+                pdfStartPageText = if (full) "1" else state.pdfStartPageText,
+                pdfEndPageText = endText,
+                poolBuildStatus = null
+            )
+        }
+        refreshPoolCount()
+    }
+
     fun clearPdf() {
         _uiState.update {
-            it.copy(pdfUri = null, pdfName = null, pdfTotalPages = null)
+            it.copy(
+                pdfUri = null,
+                pdfName = null,
+                pdfTotalPages = null,
+                existingPoolCount = 0,
+                poolBuildStatus = null
+            )
         }
     }
 
-    fun updatePdfStartPage(text: String) = _uiState.update {
-        it.copy(pdfStartPageText = text.filter { c -> c.isDigit() }.take(4), errorMessage = null)
+    fun updatePdfStartPage(text: String) {
+        _uiState.update {
+            it.copy(pdfStartPageText = text.filter { c -> c.isDigit() }.take(4), errorMessage = null)
+        }
+        refreshPoolCount()
     }
 
-    fun updatePdfEndPage(text: String) = _uiState.update {
-        it.copy(pdfEndPageText = text.filter { c -> c.isDigit() }.take(4), errorMessage = null)
+    fun updatePdfEndPage(text: String) {
+        _uiState.update {
+            it.copy(pdfEndPageText = text.filter { c -> c.isDigit() }.take(4), errorMessage = null)
+        }
+        refreshPoolCount()
+    }
+
+    private fun refreshPoolCount() {
+        val key = computeCurrentSourceKey() ?: return
+        viewModelScope.launch {
+            val count = quizRepository.countPoolForKey(key)
+            _uiState.update { it.copy(existingPoolCount = count) }
+        }
+    }
+
+    private fun computeCurrentSourceKey(): String? {
+        val s = _uiState.value
+        val uri = s.pdfUri ?: return null
+        return if (s.useFullPdf) {
+            val total = s.pdfTotalPages ?: s.pdfEndPageText.toIntOrNull() ?: 0
+            "${uri.hashCode()}_FULL_$total"
+        } else {
+            val start = s.pdfStartPageText.toIntOrNull() ?: 1
+            val end = s.pdfEndPageText.toIntOrNull() ?: start
+            "${uri.hashCode()}_${start}_${end}"
+        }
+    }
+
+    fun prebuildPoolNow() {
+        val state = _uiState.value
+        val uri = state.pdfUri ?: return
+        val sourceKey = computeCurrentSourceKey() ?: return
+        if (state.isBuildingPool) return
+
+        val startPage = if (state.useFullPdf) 1 else (state.pdfStartPageText.toIntOrNull() ?: 1)
+        val endPage = if (state.useFullPdf) {
+            state.pdfTotalPages ?: state.pdfEndPageText.toIntOrNull() ?: 1
+        } else {
+            state.pdfEndPageText.toIntOrNull() ?: startPage
+        }
+
+        if (!state.useFullPdf && (startPage < 1 || endPage < startPage)) {
+            _uiState.update { it.copy(errorMessage = "Geçerli bir sayfa aralığı gir.") }
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                isBuildingPool = true,
+                poolBuildStatus = "Başlatılıyor...",
+                errorMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+            val res = quizRepository.prebuildQuestionPool(
+                pdfUriStr = uri,
+                topicName = state.topicName.trim().ifEmpty { state.pdfName ?: "Ders Notu" },
+                useFullPdf = state.useFullPdf,
+                startPageInput = startPage,
+                endPageInput = endPage,
+                sourceKey = sourceKey,
+                onProgress = { msg ->
+                    _uiState.update { it.copy(poolBuildStatus = msg) }
+                }
+            )
+            when (res) {
+                is PoolBuildResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBuildingPool = false,
+                            existingPoolCount = res.totalQuestions,
+                            poolBuildStatus = "Havuz hazır! ${res.totalQuestions} soru yerel veritabanına kaydedildi."
+                        )
+                    }
+                }
+                is PoolBuildResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isBuildingPool = false,
+                            poolBuildStatus = null,
+                            errorMessage = "Havuz hazırlanamadı: ${res.reason}"
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun setAppLock(enabled: Boolean) = _uiState.update { it.copy(enableAppLock = enabled) }
@@ -141,18 +269,19 @@ class SessionEditViewModel(
         var startPage: Int? = null
         var endPage: Int? = null
         if (!state.pdfUri.isNullOrBlank()) {
-            val s = state.pdfStartPageText.toIntOrNull()
-            val e = state.pdfEndPageText.toIntOrNull()
-            if (s == null || e == null || s < 1 || e < s) {
-                _uiState.update { it.copy(errorMessage = "Geçerli bir PDF sayfa aralığı gir (örn. 1 - 15).") }
-                return
+            if (state.useFullPdf) {
+                startPage = 1
+                endPage = state.pdfTotalPages ?: state.pdfEndPageText.toIntOrNull()
+            } else {
+                val s = state.pdfStartPageText.toIntOrNull()
+                val e = state.pdfEndPageText.toIntOrNull()
+                if (s == null || e == null || s < 1 || e < s) {
+                    _uiState.update { it.copy(errorMessage = "Geçerli bir PDF sayfa aralığı gir (örn. 1 - 15).") }
+                    return
+                }
+                startPage = s
+                endPage = e
             }
-            if (e - s > 40) {
-                _uiState.update { it.copy(errorMessage = "Tek seferde en fazla 40 sayfa aralığı seçebilirsin.") }
-                return
-            }
-            startPage = s
-            endPage = e
         }
 
         val lightOverride = state.lightThresholdText.toIntOrNull()?.coerceIn(1, 100)
@@ -181,6 +310,7 @@ class SessionEditViewModel(
             isActive = state.existingEntity?.isActive ?: true,
             pdfUri = state.pdfUri,
             pdfName = state.pdfName,
+            useFullPdf = state.useFullPdf,
             pdfStartPage = startPage,
             pdfEndPage = endPage,
             enableAppLock = state.enableAppLock,
@@ -207,12 +337,13 @@ class SessionEditViewModel(
     companion object {
         fun factory(
             repository: SessionRepository,
+            quizRepository: QuizRepository,
             pdfPageExtractor: PdfPageExtractor,
             sessionId: Long?
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return SessionEditViewModel(repository, pdfPageExtractor, sessionId) as T
+                return SessionEditViewModel(repository, quizRepository, pdfPageExtractor, sessionId) as T
             }
         }
     }

@@ -21,6 +21,7 @@ data class StudySessionEntity(
     // PDF ve sayfa aralığı
     val pdfUri: String? = null,
     val pdfName: String? = null,
+    val useFullPdf: Boolean = true,
     val pdfStartPage: Int? = null,
     val pdfEndPage: Int? = null,
 
@@ -41,9 +42,23 @@ data class StudySessionEntity(
 
     fun questionSourceKey(): String? {
         val uri = pdfUri ?: return null
-        val start = pdfStartPage ?: 1
-        val end = pdfEndPage ?: start
-        return "${uri.hashCode()}_${start}_${end}"
+        return if (useFullPdf) {
+            "${uri.hashCode()}_FULL_${pdfEndPage ?: 0}"
+        } else {
+            val start = pdfStartPage ?: 1
+            val end = pdfEndPage ?: start
+            "${uri.hashCode()}_${start}_${end}"
+        }
+    }
+
+    fun formatPdfSummary(): String {
+        val name = pdfName ?: "PDF"
+        return if (useFullPdf) {
+            val total = pdfEndPage
+            if (total != null && total > 0) "$name (Tüm PDF • $total s.)" else "$name (Tüm PDF)"
+        } else {
+            "$name (s. ${pdfStartPage ?: 1}-${pdfEndPage ?: 1})"
+        }
     }
 
     fun isScheduledForDate(date: LocalDate): Boolean {

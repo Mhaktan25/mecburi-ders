@@ -30,6 +30,7 @@ data class QuestionEntity(
     val optionD: String,
     val correctIndex: Int,
     val sourcePageNumber: Int,
+    val sourceSnippet: String = "",
     val createdAtMillis: Long = System.currentTimeMillis()
 )
 

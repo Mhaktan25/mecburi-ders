@@ -23,7 +23,7 @@ data class AppSettings(
     val leaveAppToleranceSeconds: Int = 60,
     val quizQuestionCount: Int = 5,
     val quizSecondsPerQuestion: Int = 45,
-    val geminiModelName: String = "gemini-2.5-flash",
+    val geminiModelName: String = "gemini-4-hydrogen",
     val isTestMode: Boolean = true
 )
 
@@ -52,7 +52,7 @@ class SettingsDataStore(private val context: Context) {
             leaveAppToleranceSeconds = prefs[Keys.LEAVE_TOLERANCE_SEC] ?: 60,
             quizQuestionCount = prefs[Keys.QUIZ_QUESTION_COUNT] ?: 5,
             quizSecondsPerQuestion = prefs[Keys.QUIZ_SEC_PER_QUESTION] ?: 45,
-            geminiModelName = prefs[Keys.GEMINI_MODEL_NAME] ?: "gemini-2.5-flash",
+            geminiModelName = prefs[Keys.GEMINI_MODEL_NAME] ?: "gemini-4-hydrogen",
             isTestMode = prefs[Keys.IS_TEST_MODE] ?: true
         )
     }
@@ -67,7 +67,7 @@ class SettingsDataStore(private val context: Context) {
         heavyThreshold: Int
     ) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.GEMINI_MODEL_NAME] = geminiModel.trim().ifEmpty { "gemini-2.5-flash" }
+            prefs[Keys.GEMINI_MODEL_NAME] = geminiModel.trim().ifEmpty { "gemini-4-hydrogen" }
             prefs[Keys.QUIZ_QUESTION_COUNT] = questionCount.coerceIn(3, 10)
             prefs[Keys.QUIZ_SEC_PER_QUESTION] = secondsPerQuestion.coerceIn(15, 180)
             prefs[Keys.LIGHT_THRESHOLD] = lightThreshold.coerceIn(10, 100)

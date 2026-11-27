@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -235,7 +236,7 @@ fun SessionEditScreen(
                 }
             }
 
-            // 2. Ders Notu (PDF) ve Sayfa Aralığı Kartı (Gemini Notebook doğrulaması)
+            // 2. Ders Notu (PDF) ve Otomatik Dilimlemeli Gemini Doğrulaması
             BentoCard(modifier = Modifier.fillMaxWidth(), highlighted = state.pdfUri != null) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -243,7 +244,7 @@ fun SessionEditScreen(
                 ) {
                     Text("Ders Notu (PDF) — Gemini Doğrulaması", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = "Sadece seçtiğin sayfa aralığı Gemini'ye gönderilir ve soruları yerel havuzda saklanır.",
+                        text = "Büyük slayt PDF'leri otomatik 15'er sayfalık bloklara bölünür; fotoğraf ve metin kutuları taranarak tüm PDF'ten dengeli havuz oluşturulur.",
                         style = MaterialTheme.typography.bodyMedium
                     )
 
@@ -277,9 +278,16 @@ fun SessionEditScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    state.pdfTotalPages?.let { total ->
+                                    val subtitle = buildString {
+                                        state.pdfTotalPages?.let { append("Toplam $it sayfa") }
+                                        if (state.existingPoolCount > 0) {
+                                            if (isNotEmpty()) append(" • ")
+                                            append("${state.existingPoolCount} hazır soru")
+                                        }
+                                    }
+                                    if (subtitle.isNotEmpty()) {
                                         Text(
-                                            text = "Toplam $total sayfa",
+                                            text = subtitle,
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = AccentForest
                                         )
@@ -291,28 +299,119 @@ fun SessionEditScreen(
                             }
                         }
 
+                        // Tüm PDF'ten sorumlu tut anahtarı
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(SurfaceOffWhite)
+                                .border(1.dp, BorderWarm, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            OutlinedTextField(
-                                value = state.pdfStartPageText,
-                                onValueChange = viewModel::updatePdfStartPage,
-                                label = { Text("Başlangıç Sayfası") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(14.dp)
+                            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                Text("Tüm PDF'ten sorumlu tut", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = if (state.useFullPdf) {
+                                        "Baştan sona tüm slaytlar blok blok taranır."
+                                    } else {
+                                        "Sadece aşağıda girdiğin sayfa aralığı taranır."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            Switch(
+                                checked = state.useFullPdf,
+                                onCheckedChange = viewModel::setUseFullPdf,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = AccentAmber,
+                                    uncheckedThumbColor = TextStone,
+                                    uncheckedTrackColor = HighlightSand,
+                                    uncheckedBorderColor = BorderWarm
+                                )
                             )
-                            OutlinedTextField(
-                                value = state.pdfEndPageText,
-                                onValueChange = viewModel::updatePdfEndPage,
-                                label = { Text("Bitiş Sayfası") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(14.dp)
-                            )
+                        }
+
+                        if (!state.useFullPdf) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = state.pdfStartPageText,
+                                    onValueChange = viewModel::updatePdfStartPage,
+                                    label = { Text("Başlangıç Sayfası") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                OutlinedTextField(
+                                    value = state.pdfEndPageText,
+                                    onValueChange = viewModel::updatePdfEndPage,
+                                    label = { Text("Bitiş Sayfası") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                            }
+                        }
+
+                        // Önceden Havuz Hazırla butonu
+                        if (state.isBuildingPool) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(SurfaceOffWhite)
+                                    .border(1.dp, BorderWarm, RoundedCornerShape(14.dp))
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = AccentAmber,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = state.poolBuildStatus ?: "Soru havuzu hazırlanıyor...",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextEspresso
+                                )
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = viewModel::prebuildPoolNow,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, AccentAmber)
+                            ) {
+                                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = AccentAmber)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (state.existingPoolCount > 0) {
+                                        "Soru Havuzunu Yenile (${state.existingPoolCount} soru hazır)"
+                                    } else {
+                                        "Soru Havuzunu Şimdi Hazırla"
+                                    },
+                                    color = AccentAmber,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            state.poolBuildStatus?.let { msg ->
+                                Text(
+                                    text = msg,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = AccentForest,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
 
@@ -400,6 +499,7 @@ fun SessionEditScreen(
 
             Button(
                 onClick = { viewModel.saveSession(onSaved = onBack) },
+                enabled = !state.isBuildingPool,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),

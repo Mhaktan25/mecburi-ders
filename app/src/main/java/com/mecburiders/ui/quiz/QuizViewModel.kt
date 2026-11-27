@@ -26,7 +26,8 @@ data class AnswerReview(
     val selectedOptionText: String?,
     val correctOptionText: String,
     val isCorrect: Boolean,
-    val sourcePageNumber: Int
+    val sourcePageNumber: Int,
+    val sourceSnippet: String
 )
 
 enum class QuizStage {
@@ -38,6 +39,7 @@ enum class QuizStage {
 
 data class QuizUiState(
     val stage: QuizStage = QuizStage.LOADING,
+    val loadingStatus: String = "Seçilen PDF sayfaları inceleniyor...",
     val topicName: String = "",
     val fromCache: Boolean = false,
     val questions: List<ShuffledQuestion> = emptyList(),
@@ -70,7 +72,12 @@ class QuizViewModel(
     private fun loadQuiz() {
         viewModelScope.launch {
             val focusSnapshot = FocusStateHolder.state.value
-            val result = quizRepository.prepareQuizForSession(sessionId = sessionId)
+            val result = quizRepository.prepareQuizForSession(
+                sessionId = sessionId,
+                onProgress = { status ->
+                    _uiState.update { it.copy(loadingStatus = status) }
+                }
+            )
 
             when (result) {
                 is QuizLoadResult.OfflineNoPool -> {
@@ -150,7 +157,8 @@ class QuizViewModel(
             selectedOptionText = selectedOptionIndex?.let { q.shuffledOptions.getOrNull(it) },
             correctOptionText = q.shuffledOptions[q.correctShuffledIndex],
             isCorrect = isCorrect,
-            sourcePageNumber = q.entity.sourcePageNumber
+            sourcePageNumber = q.entity.sourcePageNumber,
+            sourceSnippet = q.entity.sourceSnippet
         )
 
         val updatedReviews = current.reviews + review

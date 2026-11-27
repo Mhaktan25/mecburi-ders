@@ -2,6 +2,8 @@ package com.mecburiders.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,8 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +57,7 @@ import com.mecburiders.ui.theme.CanvasBone
 import com.mecburiders.ui.theme.EditorialSerif
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settingsDataStore: SettingsDataStore,
@@ -66,12 +70,19 @@ fun SettingsScreen(
 
     var apiKey by remember { mutableStateOf(secureKeyStorage.getGeminiApiKey()) }
     var showKey by remember { mutableStateOf(false) }
-    var modelName by remember { mutableStateOf("gemini-2.5-flash") }
+    var modelName by remember { mutableStateOf("gemini-4-hydrogen") }
     var questionCount by remember { mutableStateOf("5") }
     var secondsPerQuestion by remember { mutableStateOf("45") }
     var lightThreshold by remember { mutableStateOf("60") }
     var heavyThreshold by remember { mutableStateOf("30") }
     var initialized by remember { mutableStateOf(false) }
+
+    val modelPresets = listOf(
+        "gemini-4-hydrogen" to "4 Hydrogen (Önerilen)",
+        "gemini-3.8-flash" to "3.8 Flash",
+        "gemini-4-carbon" to "4 Carbon",
+        "gemini-3.5-flash-lite" to "3.5 Flash-Lite"
+    )
 
     LaunchedEffect(settings) {
         val s = settings ?: return@LaunchedEffect
@@ -121,7 +132,7 @@ fun SettingsScreen(
                 ) {
                     Text("Gemini API Anahtarı", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = "Anahtarın cihazda Android Keystore (AES-256) ile şifreli saklanır. Google AI Studio (aistudio.google.com) üzerinden ücretsiz alabilirsin.",
+                        text = "Anahtarın Android Keystore (AES-256) ile şifreli saklanır. Seçili modelde yoğunluk olursa uygulama otomatik yedek modele geçer.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     OutlinedTextField(
@@ -142,11 +153,30 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     )
+
+                    Text("Hızlı Model Seçimi", style = MaterialTheme.typography.titleMedium)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        modelPresets.forEach { (id, label) ->
+                            FilterChip(
+                                selected = modelName.trim() == id,
+                                onClick = { modelName = id },
+                                label = { Text(label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = AccentAmber,
+                                    selectedLabelColor = Color.White
+                                )
+                            )
+                        }
+                    }
+
                     OutlinedTextField(
                         value = modelName,
                         onValueChange = { modelName = it },
                         label = { Text("Gemini Model Adı") },
-                        placeholder = { Text("gemini-2.5-flash") },
+                        placeholder = { Text("gemini-4-hydrogen") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
