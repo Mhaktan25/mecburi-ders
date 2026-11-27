@@ -11,13 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.LockClock
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.LockClock
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -41,15 +40,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mecburiders.service.FocusPhase
 import com.mecburiders.service.FocusStateHolder
-import com.mecburiders.ui.theme.AccentAmber
-import com.mecburiders.ui.theme.BentoCard
-import com.mecburiders.ui.theme.CanvasBone
-import com.mecburiders.ui.theme.DangerCrimson
-import com.mecburiders.ui.theme.DangerSoftBg
-import com.mecburiders.ui.theme.EditorialSans
-import com.mecburiders.ui.theme.EditorialSerif
-import com.mecburiders.ui.theme.TextEspresso
-import com.mecburiders.ui.theme.TextStone
+import com.mecburiders.ui.theme.ClayButton
+import com.mecburiders.ui.theme.ClayCanvas
+import com.mecburiders.ui.theme.ClayCard
+import com.mecburiders.ui.theme.ClayCoral
+import com.mecburiders.ui.theme.ClayIndigo
+import com.mecburiders.ui.theme.ClayLavender
+import com.mecburiders.ui.theme.ClayTextPrimary
+import com.mecburiders.ui.theme.ClayTextSecondary
 import kotlinx.coroutines.launch
 
 @Composable
@@ -75,13 +73,13 @@ fun FocusScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = CanvasBone
+        containerColor = ClayCanvas
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(20.dp),
+                .padding(22.dp),
             contentAlignment = Alignment.Center
         ) {
             when (state.phase) {
@@ -95,27 +93,32 @@ fun FocusScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.LockClock,
-                            contentDescription = null,
-                            tint = AccentAmber,
-                            modifier = Modifier.size(44.dp)
-                        )
-                        Text(
-                            text = "ODAK MODU AKTİF",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AccentAmber,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(CircleShape)
+                                .background(ClayLavender),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LockClock,
+                                contentDescription = null,
+                                tint = ClayIndigo,
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                        Text("ODAK MODU AKTİF", style = MaterialTheme.typography.labelMedium, color = ClayIndigo)
                         Text(
                             text = state.topicName,
-                            fontFamily = EditorialSerif,
-                            fontSize = 28.sp,
-                            color = TextEspresso,
+                            style = MaterialTheme.typography.headlineLarge,
                             textAlign = TextAlign.Center
                         )
 
-                        BentoCard(modifier = Modifier.fillMaxWidth(), highlighted = true) {
+                        ClayCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = ClayLavender,
+                            shadowColor = Color(0x3D8B5CF6)
+                        ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -124,44 +127,46 @@ fun FocusScreen(
                             ) {
                                 Text(
                                     text = formatTimer(state.remainingSeconds),
-                                    fontFamily = EditorialSans,
                                     fontSize = 60.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextEspresso
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = ClayTextPrimary
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 LinearProgressIndicator(
                                     progress = { progress.coerceIn(0f, 1f) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(4.dp)),
-                                    color = AccentAmber,
-                                    trackColor = CanvasBone
+                                        .height(10.dp)
+                                        .clip(CircleShape),
+                                    color = ClayIndigo,
+                                    trackColor = Color.White.copy(alpha = 0.7f)
                                 )
                             }
                         }
 
                         if (state.leftAppSeconds > 0) {
-                            BentoCard(modifier = Modifier.fillMaxWidth()) {
+                            ClayCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                containerColor = Color(0xFFFFF1F2),
+                                shadowColor = Color(0x33F43F5E)
+                            ) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(DangerSoftBg)
-                                        .padding(16.dp),
+                                        .padding(18.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Icon(Icons.Default.Warning, contentDescription = null, tint = DangerCrimson)
+                                    Icon(Icons.Rounded.Warning, contentDescription = null, tint = ClayCoral)
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
                                         text = "Ayrılma Süresi: ${state.leftAppSeconds} / ${state.leaveToleranceSeconds} sn",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = DangerCrimson
+                                        color = ClayCoral
                                     )
                                     Text(
-                                        text = "Süre dolarsa oturum otomatik BAŞARISIZ sayılır.",
+                                        text = "Süre dolarsa oturum otomatik BAŞARISIZ sayılır ve ceza uygulanır.",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = DangerCrimson,
+                                        color = ClayCoral,
                                         textAlign = TextAlign.Center
                                     )
                                 }
@@ -170,7 +175,7 @@ fun FocusScreen(
                             Text(
                                 text = "Başka uygulamaya geçersen ayrılma sayacı başlar.\nEkranı kilitleyerek notlarından çalışabilirsin.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = TextStone,
+                                color = ClayTextSecondary,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -178,11 +183,7 @@ fun FocusScreen(
                 }
 
                 FocusPhase.READY_FOR_QUIZ -> {
-                    Text(
-                        text = "Doğrulama sınavı hazırlanıyor...",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextEspresso
-                    )
+                    Text("Doğrulama sınavı hazırlanıyor...", style = MaterialTheme.typography.titleLarge)
                 }
 
                 FocusPhase.FAILED_LEFT_APP -> {
@@ -191,18 +192,13 @@ fun FocusScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Error,
+                            imageVector = Icons.Rounded.Error,
                             contentDescription = null,
-                            tint = DangerCrimson,
+                            tint = ClayCoral,
                             modifier = Modifier.size(72.dp)
                         )
                         Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "Oturum Başarısız",
-                            fontFamily = EditorialSerif,
-                            fontSize = 30.sp,
-                            color = DangerCrimson
-                        )
+                        Text("Oturum Başarısız", style = MaterialTheme.typography.headlineLarge, color = ClayCoral)
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = state.resultMessage,
@@ -210,39 +206,27 @@ fun FocusScreen(
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(28.dp))
-                        Button(
+                        ClayButton(
+                            text = "Ana Ekrana Dön",
                             onClick = {
                                 FocusStateHolder.resetToIdle()
                                 onFinishToHome()
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AccentAmber,
-                                contentColor = Color.White
-                            )
-                        ) {
-                            Text("Ana Ekrana Dön")
-                        }
+                            containerColor = ClayIndigo,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
 
                 FocusPhase.IDLE -> {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "Aktif odak oturumu yok.",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = TextStone
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
+                        Text("Aktif odak oturumu yok.", style = MaterialTheme.typography.titleLarge, color = ClayTextSecondary)
+                        Spacer(modifier = Modifier.height(18.dp))
+                        ClayButton(
+                            text = "Ana Ekrana Dön",
                             onClick = onFinishToHome,
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentAmber, contentColor = Color.White)
-                        ) {
-                            Text("Ana Ekrana Dön")
-                        }
+                            containerColor = ClayIndigo
+                        )
                     }
                 }
             }

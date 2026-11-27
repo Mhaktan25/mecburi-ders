@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.IBinder
 import com.mecburiders.MecburiDersApp
 import com.mecburiders.data.local.entity.SessionLogEntity
+import com.mecburiders.domain.FailureReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -93,7 +94,14 @@ class FocusForegroundService : Service() {
 
                     if (leftSeconds >= leaveTolerance) {
                         NotificationHelper.cancelLeaveWarning(this@FocusForegroundService)
+                        val session = app.container.database.sessionDao().getSessionById(sessionId)
                         val failStreak = app.container.settingsDataStore.recordSessionFailure()
+                        val decision = app.container.penaltyExecutor.evaluateAndExecute(
+                            reason = FailureReason.LEFT_APP,
+                            scorePercent = null,
+                            session = session,
+                            consecutiveFailures = failStreak
+                        )
                         app.container.database.sessionLogDao().insertLog(
                             SessionLogEntity(
                                 sessionId = sessionId,
@@ -104,10 +112,10 @@ class FocusForegroundService : Service() {
                                 status = "FAILED_LEFT_APP",
                                 leftAppSeconds = leftSeconds,
                                 failureStreakAtTime = failStreak,
-                                appliedPenaltiesSummary = "Aşama 4'te ceza motoru bağlanacak"
+                                appliedPenaltiesSummary = decision.summaryText
                             )
                         )
-                        val msg = "Uygulamadan ayrılma süresi ($leaveTolerance sn) aşıldı. Oturum BAŞARISIZ sayıldı."
+                        val msg = "Uygulamadan ayrılma süresi ($leaveTolerance sn) aşıldı. ${decision.summaryText}"
                         FocusStateHolder.finishFailedLeftApp(msg)
                         NotificationHelper.showSessionResultNotification(
                             this@FocusForegroundService,

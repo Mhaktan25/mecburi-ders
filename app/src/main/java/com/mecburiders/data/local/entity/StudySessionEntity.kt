@@ -25,9 +25,8 @@ data class StudySessionEntity(
     val pdfStartPage: Int? = null,
     val pdfEndPage: Int? = null,
 
-    // Oturum bazlı ceza anahtarları
+    // Oturum bazlı ceza anahtarları (Dosya silme kaldırıldı)
     val enableAppLock: Boolean = true,
-    val enableFileDeletion: Boolean = false,
     val enableShameSms: Boolean = false,
 
     // Oturum bazlı opsiyonel eşikler

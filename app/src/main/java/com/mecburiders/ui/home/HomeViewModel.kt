@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.mecburiders.data.local.SecureKeyStorage
 import com.mecburiders.data.local.SettingsDataStore
+import com.mecburiders.data.local.dao.LockedAppDao
 import com.mecburiders.data.local.entity.StudySessionEntity
 import com.mecburiders.data.repository.QuizRepository
 import com.mecburiders.data.repository.SessionRepository
@@ -30,6 +31,8 @@ data class HomeUiState(
     val currentStreak: Int = 0,
     val consecutiveFailures: Int = 0,
     val totalPoolQuestions: Int = 0,
+    val targetLockedAppCount: Int = 0,
+    val activeLockedAppCount: Int = 0,
     val hasGeminiKey: Boolean = false,
     val greeting: String = "İyi çalışmalar"
 )
@@ -37,6 +40,7 @@ data class HomeUiState(
 class HomeViewModel(
     private val repository: SessionRepository,
     quizRepository: QuizRepository,
+    lockedAppDao: LockedAppDao,
     settingsDataStore: SettingsDataStore,
     private val secureKeyStorage: SecureKeyStorage
 ) : ViewModel() {
@@ -52,8 +56,9 @@ class HomeViewModel(
         repository.observeAllSessions(),
         settingsDataStore.settingsFlow,
         quizRepository.observeTotalQuestionCount(),
+        lockedAppDao.observeAll(),
         tickerFlow
-    ) { allSessions, settings, poolCount, now ->
+    ) { allSessions, settings, poolCount, lockedApps, now ->
         val today = now.toLocalDate()
         val todayList = allSessions.filter { it.isScheduledForDate(today) }
         val otherList = allSessions.filterNot { it.isScheduledForDate(today) }
@@ -77,6 +82,7 @@ class HomeViewModel(
             else -> "Gece mesaisi"
         }
 
+        val nowMillis = System.currentTimeMillis()
         HomeUiState(
             todaySessions = todayList,
             otherSessions = otherList,
@@ -84,6 +90,8 @@ class HomeViewModel(
             currentStreak = settings.currentStreak,
             consecutiveFailures = settings.consecutiveFailures,
             totalPoolQuestions = poolCount,
+            targetLockedAppCount = lockedApps.count { it.isPenaltyTarget },
+            activeLockedAppCount = lockedApps.count { it.lockedUntilMillis > nowMillis },
             hasGeminiKey = secureKeyStorage.hasGeminiApiKey(),
             greeting = greeting
         )
@@ -116,12 +124,19 @@ class HomeViewModel(
         fun factory(
             repository: SessionRepository,
             quizRepository: QuizRepository,
+            lockedAppDao: LockedAppDao,
             settingsDataStore: SettingsDataStore,
             secureKeyStorage: SecureKeyStorage
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return HomeViewModel(repository, quizRepository, settingsDataStore, secureKeyStorage) as T
+                return HomeViewModel(
+                    repository,
+                    quizRepository,
+                    lockedAppDao,
+                    settingsDataStore,
+                    secureKeyStorage
+                ) as T
             }
         }
     }

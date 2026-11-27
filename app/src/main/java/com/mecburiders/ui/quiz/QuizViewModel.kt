@@ -81,15 +81,14 @@ class QuizViewModel(
 
             when (result) {
                 is QuizLoadResult.OfflineNoPool -> {
-                    quizRepository.recordQuizOutcome(
+                    quizRepository.recordQuizOutcomeAndApplyPenalty(
                         sessionId = sessionId,
                         topicName = result.topicName,
                         scheduledAtMillis = focusSnapshot.scheduledAtMillis.takeIf { it > 0 } ?: System.currentTimeMillis(),
                         startedAtMillis = focusSnapshot.startedAtMillis.takeIf { it > 0 },
                         leftAppSeconds = focusSnapshot.leftAppSeconds,
                         status = "COMPLETED_OFFLINE",
-                        scorePercent = null,
-                        penaltySummary = null
+                        scorePercent = null
                     )
                     FocusStateHolder.resetToIdle()
                     _uiState.value = QuizUiState(
@@ -183,25 +182,16 @@ class QuizViewModel(
         val scorePercent = ((correctCount * 100.0) / total).toInt()
         val passed = scorePercent >= snapshot.lightThreshold
 
-        val penaltyNotice = when {
-            passed -> "Tebrikler! Barajı geçtin, ceza uygulanmadı."
-            scorePercent < snapshot.heavyThreshold ->
-                "Ağır Ceza Eşiği Altı (%${snapshot.heavyThreshold} altı) — Aşama 4-5'te ağır cezalar otomatik tetiklenecek."
-            else ->
-                "Hafif Ceza Eşiği Altı (%${snapshot.lightThreshold} altı) — Aşama 4'te uygulama kilidi otomatik tetiklenecek."
-        }
-
         val focusSnapshot = FocusStateHolder.state.value
         viewModelScope.launch {
-            quizRepository.recordQuizOutcome(
+            val appliedNotice = quizRepository.recordQuizOutcomeAndApplyPenalty(
                 sessionId = sessionId,
                 topicName = snapshot.topicName,
                 scheduledAtMillis = focusSnapshot.scheduledAtMillis.takeIf { it > 0 } ?: System.currentTimeMillis(),
                 startedAtMillis = focusSnapshot.startedAtMillis.takeIf { it > 0 },
                 leftAppSeconds = focusSnapshot.leftAppSeconds,
                 status = if (passed) "PASSED" else "FAILED_QUIZ",
-                scorePercent = scorePercent,
-                penaltySummary = if (passed) null else penaltyNotice
+                scorePercent = scorePercent
             )
             FocusStateHolder.resetToIdle()
             _uiState.update {
@@ -210,7 +200,7 @@ class QuizViewModel(
                     reviews = reviews,
                     scorePercent = scorePercent,
                     passed = passed,
-                    penaltyTierNotice = penaltyNotice
+                    penaltyTierNotice = appliedNotice
                 )
             }
         }

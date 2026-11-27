@@ -21,6 +21,7 @@ data class AppSettings(
     val defaultHeavyThreshold: Int = 30,
     val startToleranceMinutes: Int = 10,
     val leaveAppToleranceSeconds: Int = 60,
+    val defaultLockDurationMinutes: Int = 1440, // 24 saat
     val quizQuestionCount: Int = 5,
     val quizSecondsPerQuestion: Int = 45,
     val geminiModelName: String = "gemini-4-hydrogen",
@@ -36,6 +37,7 @@ class SettingsDataStore(private val context: Context) {
         val HEAVY_THRESHOLD = intPreferencesKey("heavy_threshold")
         val START_TOLERANCE_MIN = intPreferencesKey("start_tolerance_min")
         val LEAVE_TOLERANCE_SEC = intPreferencesKey("leave_tolerance_sec")
+        val LOCK_DURATION_MIN = intPreferencesKey("lock_duration_min")
         val QUIZ_QUESTION_COUNT = intPreferencesKey("quiz_question_count")
         val QUIZ_SEC_PER_QUESTION = intPreferencesKey("quiz_sec_per_question")
         val GEMINI_MODEL_NAME = stringPreferencesKey("gemini_model_name")
@@ -50,6 +52,7 @@ class SettingsDataStore(private val context: Context) {
             defaultHeavyThreshold = prefs[Keys.HEAVY_THRESHOLD] ?: 30,
             startToleranceMinutes = prefs[Keys.START_TOLERANCE_MIN] ?: 10,
             leaveAppToleranceSeconds = prefs[Keys.LEAVE_TOLERANCE_SEC] ?: 60,
+            defaultLockDurationMinutes = prefs[Keys.LOCK_DURATION_MIN] ?: 1440,
             quizQuestionCount = prefs[Keys.QUIZ_QUESTION_COUNT] ?: 5,
             quizSecondsPerQuestion = prefs[Keys.QUIZ_SEC_PER_QUESTION] ?: 45,
             geminiModelName = prefs[Keys.GEMINI_MODEL_NAME] ?: "gemini-4-hydrogen",
@@ -64,7 +67,8 @@ class SettingsDataStore(private val context: Context) {
         questionCount: Int,
         secondsPerQuestion: Int,
         lightThreshold: Int,
-        heavyThreshold: Int
+        heavyThreshold: Int,
+        lockDurationMinutes: Int
     ) {
         context.dataStore.edit { prefs ->
             prefs[Keys.GEMINI_MODEL_NAME] = geminiModel.trim().ifEmpty { "gemini-4-hydrogen" }
@@ -72,6 +76,7 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.QUIZ_SEC_PER_QUESTION] = secondsPerQuestion.coerceIn(15, 180)
             prefs[Keys.LIGHT_THRESHOLD] = lightThreshold.coerceIn(10, 100)
             prefs[Keys.HEAVY_THRESHOLD] = heavyThreshold.coerceIn(1, 95)
+            prefs[Keys.LOCK_DURATION_MIN] = lockDurationMinutes.coerceIn(1, 10080)
         }
     }
 

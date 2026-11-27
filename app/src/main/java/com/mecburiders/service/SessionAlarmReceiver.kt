@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.mecburiders.MecburiDersApp
 import com.mecburiders.data.local.entity.SessionLogEntity
+import com.mecburiders.domain.FailureReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,6 +61,12 @@ class SessionAlarmReceiver : BroadcastReceiver() {
 
                         NotificationHelper.cancelAlarmNotification(context)
                         val failureStreak = container.settingsDataStore.recordSessionFailure()
+                        val decision = container.penaltyExecutor.evaluateAndExecute(
+                            reason = FailureReason.NO_SHOW,
+                            scorePercent = null,
+                            session = session,
+                            consecutiveFailures = failureStreak
+                        )
 
                         container.database.sessionLogDao().insertLog(
                             SessionLogEntity(
@@ -70,14 +77,14 @@ class SessionAlarmReceiver : BroadcastReceiver() {
                                 endedAtMillis = System.currentTimeMillis(),
                                 status = "FAILED_NO_SHOW",
                                 failureStreakAtTime = failureStreak,
-                                appliedPenaltiesSummary = "Aşama 4'te ceza motoru bağlanacak"
+                                appliedPenaltiesSummary = decision.summaryText
                             )
                         )
 
                         NotificationHelper.showSessionResultNotification(
                             context = context,
-                            title = "OTURUM KAÇIRILDI",
-                            message = "'$topicName' tolerans süresi içinde başlatılmadı. Üst üste başarısızlık: $failureStreak"
+                            title = "OTURUM KAÇIRILDI — CEZA UYGULANDI",
+                            message = "'$topicName' başlatılmadı. ${decision.summaryText}"
                         )
                     }
                 }

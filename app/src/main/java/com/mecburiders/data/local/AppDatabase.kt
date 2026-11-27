@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.mecburiders.data.local.dao.LockedAppDao
 import com.mecburiders.data.local.dao.QuestionDao
 import com.mecburiders.data.local.dao.SessionDao
 import com.mecburiders.data.local.dao.SessionLogDao
@@ -21,13 +22,14 @@ import com.mecburiders.data.local.entity.StudySessionEntity
         ShameMessageEntity::class,
         LockedAppEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun sessionDao(): SessionDao
     abstract fun sessionLogDao(): SessionLogDao
     abstract fun questionDao(): QuestionDao
+    abstract fun lockedAppDao(): LockedAppDao
 
     companion object {
         @Volatile

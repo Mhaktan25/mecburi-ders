@@ -11,6 +11,7 @@ import com.mecburiders.data.remote.GeminiApiClient
 import com.mecburiders.data.repository.QuizRepository
 import com.mecburiders.data.repository.SessionRepository
 import com.mecburiders.domain.PdfPageExtractor
+import com.mecburiders.domain.PenaltyExecutor
 import com.mecburiders.service.FocusStateHolder
 import com.mecburiders.service.NotificationHelper
 import com.mecburiders.service.SessionAlarmScheduler
@@ -27,6 +28,9 @@ class AppContainer(application: Application) {
     val secureKeyStorage: SecureKeyStorage by lazy { SecureKeyStorage(application) }
     val pdfPageExtractor: PdfPageExtractor by lazy { PdfPageExtractor(application) }
     val geminiApiClient: GeminiApiClient by lazy { GeminiApiClient() }
+    val penaltyExecutor: PenaltyExecutor by lazy {
+        PenaltyExecutor(database.lockedAppDao(), settingsDataStore)
+    }
 
     val sessionRepository: SessionRepository by lazy {
         SessionRepository(database.sessionDao(), alarmScheduler)
@@ -41,7 +45,8 @@ class AppContainer(application: Application) {
             settingsDataStore = settingsDataStore,
             secureKeyStorage = secureKeyStorage,
             pdfPageExtractor = pdfPageExtractor,
-            geminiApiClient = geminiApiClient
+            geminiApiClient = geminiApiClient,
+            penaltyExecutor = penaltyExecutor
         )
     }
 }
@@ -62,6 +67,7 @@ class MecburiDersApp : Application() {
         appScope.launch {
             val activeSessions = container.database.sessionDao().getAllActiveSessions()
             container.alarmScheduler.scheduleAllActiveSessions(activeSessions)
+            container.penaltyExecutor.refreshLockCache()
         }
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {

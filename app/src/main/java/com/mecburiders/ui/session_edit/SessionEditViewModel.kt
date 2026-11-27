@@ -35,7 +35,6 @@ data class SessionEditUiState(
     val isBuildingPool: Boolean = false,
     val poolBuildStatus: String? = null,
     val enableAppLock: Boolean = true,
-    val enableFileDeletion: Boolean = false,
     val enableShameSms: Boolean = false,
     val lightThresholdText: String = "",
     val heavyThresholdText: String = "",
@@ -76,7 +75,6 @@ class SessionEditViewModel(
                         pdfEndPageText = (session.pdfEndPage ?: 10).toString(),
                         existingPoolCount = poolCount,
                         enableAppLock = session.enableAppLock,
-                        enableFileDeletion = session.enableFileDeletion,
                         enableShameSms = session.enableShameSms,
                         lightThresholdText = session.lightThresholdOverride?.toString().orEmpty(),
                         heavyThresholdText = session.heavyThresholdOverride?.toString().orEmpty(),
@@ -253,7 +251,6 @@ class SessionEditViewModel(
     }
 
     fun setAppLock(enabled: Boolean) = _uiState.update { it.copy(enableAppLock = enabled) }
-    fun setFileDeletion(enabled: Boolean) = _uiState.update { it.copy(enableFileDeletion = enabled) }
     fun setShameSms(enabled: Boolean) = _uiState.update { it.copy(enableShameSms = enabled) }
     fun updateLightThreshold(text: String) = _uiState.update { it.copy(lightThresholdText = text.filter { c -> c.isDigit() }.take(3)) }
     fun updateHeavyThreshold(text: String) = _uiState.update { it.copy(heavyThresholdText = text.filter { c -> c.isDigit() }.take(3)) }
@@ -314,7 +311,6 @@ class SessionEditViewModel(
             pdfStartPage = startPage,
             pdfEndPage = endPage,
             enableAppLock = state.enableAppLock,
-            enableFileDeletion = state.enableFileDeletion,
             enableShameSms = state.enableShameSms,
             lightThresholdOverride = lightOverride,
             heavyThresholdOverride = heavyOverride

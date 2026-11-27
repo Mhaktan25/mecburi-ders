@@ -1,7 +1,6 @@
 package com.mecburiders.ui.quiz
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,19 +18,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,20 +40,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mecburiders.ui.theme.AccentAmber
-import com.mecburiders.ui.theme.AccentForest
-import com.mecburiders.ui.theme.BentoCard
-import com.mecburiders.ui.theme.BorderWarm
-import com.mecburiders.ui.theme.CanvasBone
-import com.mecburiders.ui.theme.DangerCrimson
-import com.mecburiders.ui.theme.DangerSoftBg
-import com.mecburiders.ui.theme.EditorialSans
-import com.mecburiders.ui.theme.EditorialSerif
-import com.mecburiders.ui.theme.ForestSoftBg
-import com.mecburiders.ui.theme.HighlightSand
-import com.mecburiders.ui.theme.SurfaceOffWhite
-import com.mecburiders.ui.theme.TextEspresso
-import com.mecburiders.ui.theme.TextStone
+import com.mecburiders.ui.theme.ClayButton
+import com.mecburiders.ui.theme.ClayCanvas
+import com.mecburiders.ui.theme.ClayCard
+import com.mecburiders.ui.theme.ClayCoral
+import com.mecburiders.ui.theme.ClayIndigo
+import com.mecburiders.ui.theme.ClayLavender
+import com.mecburiders.ui.theme.ClayMint
+import com.mecburiders.ui.theme.ClayTextPrimary
+import com.mecburiders.ui.theme.ClayTextSecondary
 
 @Composable
 fun QuizScreen(
@@ -70,7 +59,7 @@ fun QuizScreen(
 
     BackHandler(enabled = state.stage == QuizStage.ACTIVE || state.stage == QuizStage.LOADING) {}
 
-    Scaffold(containerColor = CanvasBone) { innerPadding ->
+    Scaffold(containerColor = ClayCanvas) { innerPadding ->
         when (state.stage) {
             QuizStage.LOADING -> {
                 Box(
@@ -80,21 +69,27 @@ fun QuizScreen(
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = AccentAmber, strokeWidth = 3.dp)
-                        Spacer(modifier = Modifier.height(20.dp))
-                        Text(
-                            text = "Gemini Notları İnceliyor",
-                            fontFamily = EditorialSerif,
-                            fontSize = 26.sp,
-                            color = TextEspresso
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = state.loadingStatus,
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center
-                        )
+                    ClayCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = ClayLavender,
+                        shadowColor = Color(0x3D8B5CF6)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            CircularProgressIndicator(color = ClayIndigo, strokeWidth = 3.dp)
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text("Gemini Notları İnceliyor", style = MaterialTheme.typography.headlineMedium)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = state.loadingStatus,
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -109,46 +104,40 @@ fun QuizScreen(
                         .fillMaxSize()
                         .statusBarsPadding()
                         .padding(bottom = innerPadding.calculateBottomPadding())
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
                                 text = "DOĞRULAMA SINAVI • ${state.currentIndex + 1} / ${state.questions.size}",
                                 style = MaterialTheme.typography.labelMedium
                             )
-                            Text(
-                                text = state.topicName,
-                                fontFamily = EditorialSerif,
-                                fontSize = 22.sp,
-                                color = TextEspresso
-                            )
+                            Text(text = state.topicName, style = MaterialTheme.typography.headlineMedium)
                         }
 
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (state.remainingSeconds <= 10) DangerSoftBg else HighlightSand)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .clip(CircleShape)
+                                .background(if (state.remainingSeconds <= 10) ClayCoral.copy(alpha = 0.16f) else ClayLavender)
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Timer,
+                                imageVector = Icons.Rounded.Timer,
                                 contentDescription = null,
-                                tint = if (state.remainingSeconds <= 10) DangerCrimson else TextEspresso,
+                                tint = if (state.remainingSeconds <= 10) ClayCoral else ClayIndigo,
                                 modifier = Modifier.size(18.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = "${state.remainingSeconds} sn",
-                                fontFamily = EditorialSans,
                                 fontWeight = FontWeight.Bold,
-                                color = if (state.remainingSeconds <= 10) DangerCrimson else TextEspresso
+                                color = if (state.remainingSeconds <= 10) ClayCoral else ClayIndigo
                             )
                         }
                     }
@@ -157,17 +146,22 @@ fun QuizScreen(
                         progress = { timeProgress },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                        color = if (state.remainingSeconds <= 10) DangerCrimson else AccentAmber,
-                        trackColor = HighlightSand
+                            .height(8.dp)
+                            .clip(CircleShape),
+                        color = if (state.remainingSeconds <= 10) ClayCoral else ClayIndigo,
+                        trackColor = Color.White.copy(alpha = 0.7f)
                     )
 
-                    BentoCard(modifier = Modifier.fillMaxWidth(), highlighted = true) {
+                    ClayCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = ClayLavender,
+                        shadowColor = Color(0x3D8B5CF6)
+                    ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Text(
                                 text = if (state.fromCache) "YEREL HAVUZDAN" else "GEMİNİ İLE ÜRETİLDİ",
-                                style = MaterialTheme.typography.labelMedium
+                                style = MaterialTheme.typography.labelMedium,
+                                color = ClayIndigo
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
@@ -180,38 +174,33 @@ fun QuizScreen(
 
                     val labels = listOf("A", "B", "C", "D")
                     question.shuffledOptions.forEachIndexed { idx, optionText ->
-                        OutlinedButton(
-                            onClick = { viewModel.submitAnswer(idx) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 60.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            border = BorderStroke(1.dp, BorderWarm),
-                            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceOffWhite),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+                        ClayCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { viewModel.submitAnswer(idx) }
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(30.dp)
+                                        .size(34.dp)
                                         .clip(CircleShape)
-                                        .background(HighlightSand),
+                                        .background(ClayLavender),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = labels.getOrElse(idx) { "" },
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextEspresso
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = ClayIndigo
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = optionText,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = TextEspresso,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -226,56 +215,58 @@ fun QuizScreen(
                         .fillMaxSize()
                         .statusBarsPadding()
                         .padding(bottom = innerPadding.calculateBottomPadding()),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
-                        BentoCard(modifier = Modifier.fillMaxWidth(), highlighted = true) {
+                        ClayCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = if (state.passed) ClayMint else Color(0xFFFFF1F2),
+                            shadowColor = if (state.passed) Color(0x3822C55E) else Color(0x38F43F5E)
+                        ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(20.dp),
+                                    .padding(22.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Icon(
-                                    imageVector = if (state.passed) Icons.Default.CheckCircle else Icons.Default.Error,
+                                    imageVector = if (state.passed) Icons.Rounded.CheckCircle else Icons.Rounded.Error,
                                     contentDescription = null,
-                                    tint = if (state.passed) AccentForest else DangerCrimson,
-                                    modifier = Modifier.size(56.dp)
+                                    tint = if (state.passed) Color(0xFF15803D) else ClayCoral,
+                                    modifier = Modifier.size(60.dp)
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Text(
                                     text = "%${state.scorePercent}",
-                                    fontFamily = EditorialSans,
-                                    fontSize = 44.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextEspresso
+                                    fontSize = 46.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = ClayTextPrimary
                                 )
                                 Text(
                                     text = if (state.passed) "Doğrulama Geçildi" else "Doğrulama Başarısız",
-                                    fontFamily = EditorialSerif,
-                                    fontSize = 24.sp,
-                                    color = if (state.passed) AccentForest else DangerCrimson
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = if (state.passed) Color(0xFF15803D) else ClayCoral
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = state.penaltyTierNotice,
                                     style = MaterialTheme.typography.bodyMedium,
                                     textAlign = TextAlign.Center,
-                                    color = if (state.passed) AccentForest else DangerCrimson
+                                    color = if (state.passed) Color(0xFF15803D) else ClayCoral
                                 )
                             }
                         }
                     }
 
                     item {
-                        Text("Soru Özeti ve PDF Sayfa Kaynakları", style = MaterialTheme.typography.headlineMedium)
+                        Text("Soru Özeti ve Slayt Kaynakları", style = MaterialTheme.typography.headlineMedium)
                     }
 
                     itemsIndexed(state.reviews) { index, review ->
-                        BentoCard(modifier = Modifier.fillMaxWidth()) {
+                        ClayCard(modifier = Modifier.fillMaxWidth()) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
+                                modifier = Modifier.padding(18.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Row(
@@ -283,20 +274,17 @@ fun QuizScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "SORU ${index + 1}",
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
+                                    Text("SORU ${index + 1}", style = MaterialTheme.typography.labelMedium)
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(if (review.isCorrect) ForestSoftBg else DangerSoftBg)
-                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                            .clip(CircleShape)
+                                            .background(if (review.isCorrect) ClayMint else ClayCoral.copy(alpha = 0.14f))
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
                                     ) {
                                         Text(
-                                            text = "Kaynak: Sayfa ${review.sourcePageNumber}",
+                                            text = "Sayfa ${review.sourcePageNumber}",
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = if (review.isCorrect) AccentForest else DangerCrimson
+                                            color = if (review.isCorrect) Color(0xFF15803D) else ClayCoral
                                         )
                                     }
                                 }
@@ -305,20 +293,20 @@ fun QuizScreen(
                                     Text(
                                         text = "Senin cevabın: ${review.selectedOptionText ?: "Süre doldu"}",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = DangerCrimson
+                                        color = ClayCoral
                                     )
                                 }
                                 Text(
                                     text = "Doğru cevap: ${review.correctOptionText}",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = AccentForest,
-                                    fontWeight = FontWeight.SemiBold
+                                    color = Color(0xFF15803D),
+                                    fontWeight = FontWeight.Bold
                                 )
                                 if (review.sourceSnippet.isNotBlank()) {
                                     Text(
                                         text = "Slayt kanıtı: ${review.sourceSnippet}",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = TextStone
+                                        color = ClayTextSecondary
                                     )
                                 }
                             }
@@ -326,19 +314,12 @@ fun QuizScreen(
                     }
 
                     item {
-                        Button(
+                        ClayButton(
+                            text = "Ana Ekrana Dön",
                             onClick = onDone,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AccentAmber,
-                                contentColor = Color.White
-                            )
-                        ) {
-                            Text("Ana Ekrana Dön", style = MaterialTheme.typography.labelLarge)
-                        }
+                            containerColor = ClayIndigo,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -351,7 +332,7 @@ fun QuizScreen(
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    BentoCard(modifier = Modifier.fillMaxWidth(), highlighted = true) {
+                    ClayCard(modifier = Modifier.fillMaxWidth(), containerColor = ClayLavender) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -359,39 +340,27 @@ fun QuizScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Icon(
-                                imageVector = Icons.Default.CloudOff,
+                                imageVector = Icons.Rounded.CloudOff,
                                 contentDescription = null,
-                                tint = TextStone,
-                                modifier = Modifier.size(52.dp)
+                                tint = ClayIndigo,
+                                modifier = Modifier.size(54.dp)
                             )
                             Spacer(modifier = Modifier.height(14.dp))
-                            Text(
-                                text = "Sınavsız Tamamlandı",
-                                fontFamily = EditorialSerif,
-                                fontSize = 26.sp,
-                                color = TextEspresso
-                            )
+                            Text("Sınavsız Tamamlandı", style = MaterialTheme.typography.headlineMedium)
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = state.offlineReason,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = TextStone,
+                                color = ClayTextSecondary,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(24.dp))
-                            Button(
+                            ClayButton(
+                                text = "Ana Ekrana Dön",
                                 onClick = onDone,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(54.dp),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = AccentAmber,
-                                    contentColor = Color.White
-                                )
-                            ) {
-                                Text("Ana Ekrana Dön")
-                            }
+                                containerColor = ClayIndigo,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }

@@ -13,7 +13,9 @@ import com.mecburiders.data.local.entity.QuestionEntity
 import com.mecburiders.data.local.entity.SessionLogEntity
 import com.mecburiders.data.local.entity.StudySessionEntity
 import com.mecburiders.data.remote.GeminiApiClient
+import com.mecburiders.domain.FailureReason
 import com.mecburiders.domain.PdfPageExtractor
+import com.mecburiders.domain.PenaltyExecutor
 import kotlinx.coroutines.flow.Flow
 
 sealed class QuizLoadResult {
@@ -45,7 +47,8 @@ class QuizRepository(
     private val settingsDataStore: SettingsDataStore,
     private val secureKeyStorage: SecureKeyStorage,
     private val pdfPageExtractor: PdfPageExtractor,
-    private val geminiApiClient: GeminiApiClient
+    private val geminiApiClient: GeminiApiClient,
+    private val penaltyExecutor: PenaltyExecutor
 ) {
     fun observeTotalQuestionCount(): Flow<Int> = questionDao.observeTotalQuestionCount()
 
@@ -282,21 +285,32 @@ class QuizRepository(
         return selected.shuffled()
     }
 
-    suspend fun recordQuizOutcome(
+    suspend fun recordQuizOutcomeAndApplyPenalty(
         sessionId: Long,
         topicName: String,
         scheduledAtMillis: Long,
         startedAtMillis: Long?,
         leftAppSeconds: Int,
         status: String,
-        scorePercent: Int?,
-        penaltySummary: String?
-    ): Int {
-        val failureStreak = if (status == "FAILED_QUIZ") {
-            settingsDataStore.recordSessionFailure()
+        scorePercent: Int?
+    ): String {
+        val session = sessionDao.getSessionById(sessionId)
+        val failureStreak: Int
+        val appliedSummary: String?
+
+        if (status == "FAILED_QUIZ") {
+            failureStreak = settingsDataStore.recordSessionFailure()
+            val decision = penaltyExecutor.evaluateAndExecute(
+                reason = FailureReason.QUIZ_FAILED,
+                scorePercent = scorePercent,
+                session = session,
+                consecutiveFailures = failureStreak
+            )
+            appliedSummary = decision.summaryText
         } else {
             settingsDataStore.recordSessionSuccess()
-            0
+            failureStreak = 0
+            appliedSummary = null
         }
 
         sessionLogDao.insertLog(
@@ -309,11 +323,11 @@ class QuizRepository(
                 status = status,
                 scorePercent = scorePercent,
                 leftAppSeconds = leftAppSeconds,
-                appliedPenaltiesSummary = penaltySummary,
+                appliedPenaltiesSummary = appliedSummary,
                 failureStreakAtTime = failureStreak
             )
         )
-        return failureStreak
+        return appliedSummary ?: "Tebrikler! Barajı geçtin, ceza uygulanmadı."
     }
 
     private fun isOnline(): Boolean {

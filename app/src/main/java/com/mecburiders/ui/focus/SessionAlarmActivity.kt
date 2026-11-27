@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,11 +22,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,15 +44,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mecburiders.MainActivity
 import com.mecburiders.service.FocusForegroundService
-import com.mecburiders.ui.theme.AccentAmber
-import com.mecburiders.ui.theme.BentoCard
-import com.mecburiders.ui.theme.CanvasBone
-import com.mecburiders.ui.theme.DangerCrimson
-import com.mecburiders.ui.theme.EditorialSans
-import com.mecburiders.ui.theme.EditorialSerif
+import com.mecburiders.ui.theme.ClayButton
+import com.mecburiders.ui.theme.ClayCanvas
+import com.mecburiders.ui.theme.ClayCard
+import com.mecburiders.ui.theme.ClayCoral
+import com.mecburiders.ui.theme.ClayIndigo
+import com.mecburiders.ui.theme.ClayLavender
+import com.mecburiders.ui.theme.ClayTextPrimary
+import com.mecburiders.ui.theme.ClayTextSecondary
 import com.mecburiders.ui.theme.MecburiDersTheme
-import com.mecburiders.ui.theme.TextEspresso
-import com.mecburiders.ui.theme.TextStone
 import kotlinx.coroutines.delay
 
 class SessionAlarmActivity : ComponentActivity() {
@@ -138,9 +138,7 @@ class SessionAlarmActivity : ComponentActivity() {
                 @Suppress("DEPRECATION")
                 getSystemService(VIBRATOR_SERVICE) as? Vibrator
             }
-            vibrator?.vibrate(
-                VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)
-            )
+            vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0))
         } catch (_: Exception) {
         }
     }
@@ -193,79 +191,64 @@ private fun AlarmFullScreenUi(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CanvasBone)
+            .background(ClayCanvas)
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = Icons.Default.Alarm,
-            contentDescription = null,
-            tint = DangerCrimson,
-            modifier = Modifier.size(60.dp)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = "MECBURİ DERS VAKTİ",
-            style = MaterialTheme.typography.labelMedium,
-            color = DangerCrimson,
-            fontWeight = FontWeight.Bold
-        )
+        Box(
+            modifier = Modifier
+                .size(84.dp)
+                .clip(CircleShape)
+                .background(ClayCoral.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Alarm, contentDescription = null, tint = ClayCoral, modifier = Modifier.size(44.dp))
+        }
+        Spacer(modifier = Modifier.height(18.dp))
+        Text("MECBURİ DERS VAKTİ", style = MaterialTheme.typography.labelMedium, color = ClayCoral)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = topicName,
-            fontFamily = EditorialSerif,
-            fontSize = 32.sp,
-            color = TextEspresso,
+            style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "Hedef Süre: $durationMinutes dakika",
             style = MaterialTheme.typography.bodyLarge,
-            color = TextStone
+            color = ClayTextSecondary
         )
         Spacer(modifier = Modifier.height(28.dp))
 
-        BentoCard(modifier = Modifier.fillMaxWidth(), highlighted = true) {
+        ClayCard(
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = ClayLavender,
+            shadowColor = Color(0x3D8B5CF6)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "BAŞLATMAK İÇİN KALAN TOLERANS",
-                    style = MaterialTheme.typography.labelMedium
-                )
+                Text("BAŞLATMAK İÇİN KALAN TOLERANS", style = MaterialTheme.typography.labelMedium)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "%02d:%02d".format(min, sec),
-                    fontFamily = EditorialSans,
                     fontSize = 48.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextEspresso
+                    fontWeight = FontWeight.ExtraBold,
+                    color = ClayTextPrimary
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(32.dp))
-        Button(
+        ClayButton(
+            text = "OTURUMU BAŞLAT",
             onClick = onStartClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AccentAmber,
-                contentColor = Color.White
-            )
-        ) {
-            Text(
-                text = "OTURUMU BAŞLAT",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+            containerColor = ClayIndigo,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

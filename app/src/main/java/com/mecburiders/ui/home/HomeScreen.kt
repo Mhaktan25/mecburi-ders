@@ -13,9 +13,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +21,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,24 +34,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Sms
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -84,20 +74,18 @@ import com.mecburiders.data.local.entity.StudySessionEntity
 import com.mecburiders.service.FocusForegroundService
 import com.mecburiders.service.FocusPhase
 import com.mecburiders.service.FocusStateHolder
-import com.mecburiders.ui.theme.AccentAmber
-import com.mecburiders.ui.theme.AccentForest
-import com.mecburiders.ui.theme.BentoCard
-import com.mecburiders.ui.theme.BorderWarm
-import com.mecburiders.ui.theme.CanvasBone
-import com.mecburiders.ui.theme.DangerCrimson
-import com.mecburiders.ui.theme.DangerSoftBg
-import com.mecburiders.ui.theme.EditorialSans
-import com.mecburiders.ui.theme.EditorialSerif
-import com.mecburiders.ui.theme.ForestSoftBg
-import com.mecburiders.ui.theme.HighlightSand
-import com.mecburiders.ui.theme.SurfaceOffWhite
-import com.mecburiders.ui.theme.TextEspresso
-import com.mecburiders.ui.theme.TextStone
+import com.mecburiders.ui.penalty.isAccessibilityServiceEnabled
+import com.mecburiders.ui.theme.ClayButton
+import com.mecburiders.ui.theme.ClayCanvas
+import com.mecburiders.ui.theme.ClayCard
+import com.mecburiders.ui.theme.ClayCoral
+import com.mecburiders.ui.theme.ClayIndigo
+import com.mecburiders.ui.theme.ClayLavender
+import com.mecburiders.ui.theme.ClayMint
+import com.mecburiders.ui.theme.ClaySurface
+import com.mecburiders.ui.theme.ClayTextPrimary
+import com.mecburiders.ui.theme.ClayTextSecondary
+import com.mecburiders.ui.theme.claySurface
 
 @Composable
 fun HomeScreen(
@@ -106,6 +94,7 @@ fun HomeScreen(
     onEditSessionClick: (Long) -> Unit,
     onOpenFocusScreen: () -> Unit,
     onOpenQuizScreen: (Long) -> Unit,
+    onOpenAppLockSetup: () -> Unit,
     onOpenSettingsClick: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -131,21 +120,19 @@ fun HomeScreen(
     }
 
     val missingPermissions = remember(permissionRefreshTick) {
-        checkStage2Permissions(context)
+        checkAllPermissions(context)
     }
 
-    Scaffold(
-        containerColor = CanvasBone
-    ) { innerPadding ->
+    Scaffold(containerColor = ClayCanvas) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(bottom = innerPadding.calculateBottomPadding()),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Editorial Header
+            // 1. Header + 3D Kabarık Profil Avatarı (Ayarlar'ı açar)
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -155,84 +142,78 @@ fun HomeScreen(
                     Column {
                         Text(
                             text = state.greeting.uppercase(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TextStone
+                            style = MaterialTheme.typography.labelMedium
                         )
                         Text(
                             text = "Mecburi Ders",
-                            fontFamily = EditorialSerif,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = TextEspresso
+                            style = MaterialTheme.typography.displaySmall
                         )
                     }
 
-                    IconButton(
-                        onClick = onOpenSettingsClick,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(SurfaceOffWhite)
-                            .border(1.dp, BorderWarm, CircleShape)
+                    // 3D Kabarık Profil Avatarı
+                    ClayCard(
+                        modifier = Modifier.size(52.dp),
+                        containerColor = ClayLavender,
+                        shadowColor = Color(0x458B5CF6),
+                        cornerRadius = 26.dp,
+                        onClick = onOpenSettingsClick
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Ayarlar",
-                            tint = TextEspresso
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Person,
+                                contentDescription = "Ayarlar",
+                                tint = ClayIndigo,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            // Aktif odak varsa üstte tek tık dönüş çubuğu
+            // Aktif odak varsa üstte tek tık dönüş butonu
             if (focusState.phase == FocusPhase.RUNNING || focusState.phase == FocusPhase.READY_FOR_QUIZ) {
                 item {
-                    Button(
+                    ClayButton(
+                        text = if (focusState.phase == FocusPhase.READY_FOR_QUIZ) {
+                            "Doğrulama Sınavına Gir (${focusState.topicName})"
+                        } else {
+                            "Aktif Odak Oturumuna Dön (${focusState.topicName})"
+                        },
                         onClick = onOpenFocusScreen,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 52.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AccentAmber,
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text(
-                            text = if (focusState.phase == FocusPhase.READY_FOR_QUIZ) {
-                                "Doğrulama Sınavına Gir (${focusState.topicName})"
-                            } else {
-                                "Aktif Odak Oturumuna Dön (${focusState.topicName})"
-                            },
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                        containerColor = ClayCoral,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
-            // 2. BENTO ROW 1 (col-span-2): Highlight Hero Card (#EBE6DD)
+            // 2. BENTO ROW 1 (col-span-2): Büyük Hero Kartı (Sıradaki Oturum)
             item {
                 NextSessionHeroCard(nextSession = state.nextSession)
             }
 
-            // 3. BENTO ROW 2 (2 x col-span-1): Yan yana 2 mikro veri kartı (gap = 12dp)
+            // 3. BENTO ROW 2 (2 x col-span-1): Soft Lavender & Soft Mint Kare Mikro Veri Kartları (gap = 16dp)
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Sol Kart: Seri (Streak)
-                    BentoCard(
+                    // Sol Kart: Soft Lavender (#EDE9FE) -> Seri & Hata Durumu
+                    ClayCard(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
+                            .fillMaxHeight(),
+                        containerColor = ClayLavender,
+                        shadowColor = Color(0x3D8B5CF6)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(16.dp),
+                                .padding(18.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
@@ -243,49 +224,51 @@ fun HomeScreen(
                                 Text("SERİ", style = MaterialTheme.typography.labelMedium)
                                 Box(
                                     modifier = Modifier
+                                        .size(34.dp)
                                         .clip(CircleShape)
-                                        .background(if (state.currentStreak > 0) ForestSoftBg else HighlightSand)
-                                        .padding(6.dp)
+                                        .background(Color.White.copy(alpha = 0.7f)),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.LocalFireDepartment,
+                                        imageVector = Icons.Rounded.LocalFireDepartment,
                                         contentDescription = null,
-                                        tint = if (state.currentStreak > 0) AccentForest else TextStone,
-                                        modifier = Modifier.size(16.dp)
+                                        tint = ClayIndigo,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
                             Spacer(modifier = Modifier.height(14.dp))
                             Text(
                                 text = "${state.currentStreak}",
-                                fontFamily = EditorialSans,
-                                fontSize = 34.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextEspresso
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = ClayTextPrimary
                             )
                             Text(
                                 text = if (state.consecutiveFailures > 0) {
                                     "Üst üste ${state.consecutiveFailures} hata"
                                 } else {
-                                    "Kesintisiz oturum"
+                                    "${state.totalPoolQuestions} hazır soru"
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (state.consecutiveFailures > 0) DangerCrimson else TextStone
+                                color = if (state.consecutiveFailures > 0) ClayCoral else ClayTextSecondary
                             )
                         }
                     }
 
-                    // Sağ Kart: Gemini & Soru Havuzu
-                    BentoCard(
+                    // Sağ Kart: Soft Mint (#DCFCE7) -> Uygulama Kilidi
+                    ClayCard(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
-                        onClick = onOpenSettingsClick
+                        containerColor = ClayMint,
+                        shadowColor = Color(0x3822C55E),
+                        onClick = onOpenAppLockSetup
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(16.dp),
+                                .padding(18.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
@@ -293,33 +276,41 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("HAVUZ", style = MaterialTheme.typography.labelMedium)
+                                Text("KİLİT", style = MaterialTheme.typography.labelMedium)
                                 Box(
                                     modifier = Modifier
+                                        .size(34.dp)
                                         .clip(CircleShape)
-                                        .background(if (state.hasGeminiKey) ForestSoftBg else DangerSoftBg)
-                                        .padding(6.dp)
+                                        .background(Color.White.copy(alpha = 0.7f)),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = if (state.hasGeminiKey) Icons.Default.CheckCircle else Icons.Default.AutoAwesome,
+                                        imageVector = Icons.Rounded.Lock,
                                         contentDescription = null,
-                                        tint = if (state.hasGeminiKey) AccentForest else DangerCrimson,
-                                        modifier = Modifier.size(16.dp)
+                                        tint = if (state.activeLockedAppCount > 0) ClayCoral else Color(0xFF15803D),
+                                        modifier = Modifier.size(19.dp)
                                     )
                                 }
                             }
                             Spacer(modifier = Modifier.height(14.dp))
                             Text(
-                                text = "${state.totalPoolQuestions}",
-                                fontFamily = EditorialSans,
-                                fontSize = 34.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextEspresso
+                                text = if (state.activeLockedAppCount > 0) {
+                                    "${state.activeLockedAppCount}"
+                                } else {
+                                    "${state.targetLockedAppCount}"
+                                },
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = ClayTextPrimary
                             )
                             Text(
-                                text = if (state.hasGeminiKey) "Gemini hazır" else "API anahtarı gir",
+                                text = if (state.activeLockedAppCount > 0) {
+                                    "Uygulama kilitli!"
+                                } else {
+                                    "Hedef uygulama seç"
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (state.hasGeminiKey) AccentForest else DangerCrimson
+                                color = if (state.activeLockedAppCount > 0) ClayCoral else Color(0xFF15803D)
                             )
                         }
                     }
@@ -328,56 +319,45 @@ fun HomeScreen(
 
             // 4. BENTO ROW 3 (col-span-2): Yatay Aksiyon Kartı
             item {
-                BentoCard(modifier = Modifier.fillMaxWidth()) {
+                ClayCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(18.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(
-                                text = "Yeni Oturum Planla",
-                                style = MaterialTheme.typography.titleLarge
-                            )
+                            Text("Yeni Oturum Planla", style = MaterialTheme.typography.titleLarge)
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Saat, PDF aralığı ve ceza kurallarını belirle",
+                                text = "Saat, PDF ve ceza kurallarını ekle",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
-                        Button(
+                        ClayButton(
+                            text = "Ekle",
+                            icon = Icons.Rounded.Add,
                             onClick = onAddSessionClick,
-                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AccentAmber,
-                                contentColor = Color.White
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Ekle")
-                        }
+                            containerColor = ClayIndigo
+                        )
                     }
                 }
             }
 
-            // Eksik izinler varsa kompakt editoryal uyarı
+            // Eksik izinler varsa uyarı kartı
             if (missingPermissions.isNotEmpty()) {
                 item {
-                    PermissionsBanner(
+                    PermissionsClayBanner(
                         missing = missingPermissions,
                         onGrantClick = { perm ->
                             when (perm) {
-                                Stage2Permission.NOTIFICATIONS -> {
+                                Stage4Permission.NOTIFICATIONS -> {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                         notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
                                 }
-                                Stage2Permission.EXACT_ALARM -> {
+                                Stage4Permission.EXACT_ALARM -> {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                         context.startActivity(
                                             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
@@ -386,7 +366,7 @@ fun HomeScreen(
                                         )
                                     }
                                 }
-                                Stage2Permission.FULL_SCREEN_INTENT -> {
+                                Stage4Permission.FULL_SCREEN_INTENT -> {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                                         context.startActivity(
                                             Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
@@ -395,12 +375,15 @@ fun HomeScreen(
                                         )
                                     }
                                 }
-                                Stage2Permission.BATTERY_OPTIMIZATION -> {
+                                Stage4Permission.BATTERY_OPTIMIZATION -> {
                                     @SuppressLint("BatteryLife")
                                     val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                                         data = Uri.parse("package:${context.packageName}")
                                     }
                                     context.startActivity(intent)
+                                }
+                                Stage4Permission.ACCESSIBILITY -> {
+                                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                                 }
                             }
                         }
@@ -413,24 +396,24 @@ fun HomeScreen(
                 Text(
                     text = "Bugünün Programı (${state.todaySessions.size})",
                     style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(top = 6.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
 
             if (state.todaySessions.isEmpty()) {
                 item {
-                    BentoCard(modifier = Modifier.fillMaxWidth()) {
+                    ClayCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = "Bugün için planlanmış oturum yok. Yukarıdan yeni bir oturum ekle.",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = TextStone,
-                            modifier = Modifier.padding(16.dp)
+                            color = ClayTextSecondary,
+                            modifier = Modifier.padding(18.dp)
                         )
                     }
                 }
             } else {
                 items(state.todaySessions, key = { it.id }) { session ->
-                    SessionCard(
+                    SessionClayCard(
                         session = session,
                         onClick = { onEditSessionClick(session.id) },
                         onToggleActive = { viewModel.toggleSession(session, it) },
@@ -453,11 +436,11 @@ fun HomeScreen(
                     Text(
                         text = "Diğer Günler (${state.otherSessions.size})",
                         style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.padding(top = 8.dp)
+                        modifier = Modifier.padding(top = 6.dp)
                     )
                 }
                 items(state.otherSessions, key = { it.id }) { session ->
-                    SessionCard(
+                    SessionClayCard(
                         session = session,
                         onClick = { onEditSessionClick(session.id) },
                         onToggleActive = { viewModel.toggleSession(session, it) },
@@ -482,24 +465,19 @@ fun HomeScreen(
 
 @Composable
 private fun NextSessionHeroCard(nextSession: NextSessionInfo?) {
-    BentoCard(
-        modifier = Modifier.fillMaxWidth(),
-        highlighted = true
-    ) {
+    ClayCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 text = "SIRADAKİ OTURUM",
-                style = MaterialTheme.typography.labelMedium,
-                color = TextStone
+                style = MaterialTheme.typography.labelMedium
             )
             Spacer(modifier = Modifier.height(8.dp))
             if (nextSession != null) {
                 Text(
                     text = nextSession.countdownText,
-                    fontFamily = EditorialSans,
                     fontSize = 38.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextEspresso
+                    fontWeight = FontWeight.ExtraBold,
+                    color = ClayTextPrimary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
@@ -530,18 +508,18 @@ private fun NextSessionHeroCard(nextSession: NextSessionInfo?) {
 }
 
 @Composable
-private fun SessionCard(
+private fun SessionClayCard(
     session: StudySessionEntity,
     onClick: () -> Unit,
     onToggleActive: (Boolean) -> Unit,
     onStartNow: () -> Unit,
     onQuickQuizTest: () -> Unit
 ) {
-    BentoCard(
+    ClayCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -551,10 +529,9 @@ private fun SessionCard(
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             text = session.formattedTime(),
-                            fontFamily = EditorialSans,
                             fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (session.isActive) TextEspresso else TextStone
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (session.isActive) ClayTextPrimary else ClayTextSecondary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -564,14 +541,8 @@ private fun SessionCard(
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = session.topicName,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Text(
-                        text = session.formatRepeatSummary(),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Text(text = session.topicName, style = MaterialTheme.typography.titleLarge)
+                    Text(text = session.formatRepeatSummary(), style = MaterialTheme.typography.bodyMedium)
                 }
 
                 Switch(
@@ -579,10 +550,10 @@ private fun SessionCard(
                     onCheckedChange = onToggleActive,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
-                        checkedTrackColor = AccentAmber,
-                        uncheckedThumbColor = TextStone,
-                        uncheckedTrackColor = HighlightSand,
-                        uncheckedBorderColor = BorderWarm
+                        checkedTrackColor = ClayIndigo,
+                        uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = Color(0xFFCBD5E1),
+                        uncheckedBorderColor = Color.Transparent
                     )
                 )
             }
@@ -591,23 +562,23 @@ private fun SessionCard(
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(ForestSoftBg)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .clip(CircleShape)
+                        .background(ClayMint)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Description,
+                        imageVector = Icons.Rounded.Description,
                         contentDescription = null,
-                        tint = AccentForest,
-                        modifier = Modifier.size(15.dp)
+                        tint = Color(0xFF15803D),
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = session.formatPdfSummary(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = AccentForest,
-                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFF15803D),
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -616,55 +587,36 @@ private fun SessionCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (session.enableAppLock) {
-                    PenaltyTag(icon = Icons.Default.Lock, label = "Kilit", isHeavy = false)
-                }
-                if (session.enableFileDeletion) {
-                    PenaltyTag(icon = Icons.Default.DeleteForever, label = "Silme", isHeavy = true)
+                    PenaltyPill(icon = Icons.Rounded.Lock, label = "Uygulama Kilidi", isHeavy = false)
                 }
                 if (session.enableShameSms) {
-                    PenaltyTag(icon = Icons.Default.Sms, label = "SMS", isHeavy = true)
+                    PenaltyPill(icon = Icons.Rounded.Sms, label = "Utandırıcı SMS", isHeavy = true)
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Button(
+                ClayButton(
+                    text = "Odak Başlat",
+                    icon = Icons.Rounded.PlayArrow,
                     onClick = onStartNow,
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 46.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentAmber,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Odak Başlat")
-                }
+                    containerColor = ClayIndigo,
+                    modifier = Modifier.weight(1f)
+                )
 
                 if (session.hasPdf()) {
-                    OutlinedButton(
+                    ClayButton(
+                        text = "Sınav",
+                        icon = Icons.Rounded.Quiz,
                         onClick = onQuickQuizTest,
-                        modifier = Modifier.defaultMinSize(minHeight = 46.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, BorderWarm)
-                    ) {
-                        Icon(Icons.Default.Quiz, contentDescription = null, tint = TextEspresso, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Sınav Testi", color = TextEspresso)
-                    }
+                        containerColor = ClayCoral
+                    )
                 }
             }
         }
@@ -672,77 +624,82 @@ private fun SessionCard(
 }
 
 @Composable
-private fun PenaltyTag(icon: ImageVector, label: String, isHeavy: Boolean) {
-    val bg = if (isHeavy) DangerSoftBg else HighlightSand
-    val fg = if (isHeavy) DangerCrimson else TextStone
+private fun PenaltyPill(icon: ImageVector, label: String, isHeavy: Boolean) {
+    val bg = if (isHeavy) ClayCoral.copy(alpha = 0.14f) else ClayLavender
+    val fg = if (isHeavy) ClayCoral else ClayIndigo
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(CircleShape)
             .background(bg)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(13.dp))
-        Spacer(modifier = Modifier.width(4.dp))
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(14.dp))
+        Spacer(modifier = Modifier.width(5.dp))
         Text(text = label, style = MaterialTheme.typography.labelMedium, color = fg)
     }
 }
 
-private enum class Stage2Permission(val title: String, val desc: String) {
-    NOTIFICATIONS("Bildirim İzni", "Alarm ve çıkış uyarıları için gerekli."),
+private enum class Stage4Permission(val title: String, val desc: String) {
+    NOTIFICATIONS("Bildirim İzni", "Alarm ve çıkış uyarıları için."),
     EXACT_ALARM("Tam Zamanlı Alarm", "Oturumun tam dakikasında başlaması için."),
     FULL_SCREEN_INTENT("Tam Ekran Alarm", "Kilit ekranında alarm açılması için."),
-    BATTERY_OPTIMIZATION("Pil Muafiyeti", "Sayacın arka planda kapanmaması için.")
+    BATTERY_OPTIMIZATION("Pil Muafiyeti", "Sayacın arka planda kapanmaması için."),
+    ACCESSIBILITY("Uygulama Kilidi Servisi", "Cezalı uygulamaları anlık kilitlemek için.")
 }
 
-private fun checkStage2Permissions(context: Context): List<Stage2Permission> {
-    val missing = mutableListOf<Stage2Permission>()
+private fun checkAllPermissions(context: Context): List<Stage4Permission> {
+    val missing = mutableListOf<Stage4Permission>()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val granted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) missing.add(Stage2Permission.NOTIFICATIONS)
+        if (!granted) missing.add(Stage4Permission.NOTIFICATIONS)
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val am = context.getSystemService(AlarmManager::class.java)
         if (am?.canScheduleExactAlarms() != true) {
-            missing.add(Stage2Permission.EXACT_ALARM)
+            missing.add(Stage4Permission.EXACT_ALARM)
         }
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm?.canUseFullScreenIntent() != true) {
-            missing.add(Stage2Permission.FULL_SCREEN_INTENT)
+            missing.add(Stage4Permission.FULL_SCREEN_INTENT)
         }
     }
     val pm = context.getSystemService(PowerManager::class.java)
     if (pm?.isIgnoringBatteryOptimizations(context.packageName) != true) {
-        missing.add(Stage2Permission.BATTERY_OPTIMIZATION)
+        missing.add(Stage4Permission.BATTERY_OPTIMIZATION)
+    }
+    if (!isAccessibilityServiceEnabled(context)) {
+        missing.add(Stage4Permission.ACCESSIBILITY)
     }
     return missing
 }
 
 @Composable
-private fun PermissionsBanner(
-    missing: List<Stage2Permission>,
-    onGrantClick: (Stage2Permission) -> Unit
+private fun PermissionsClayBanner(
+    missing: List<Stage4Permission>,
+    onGrantClick: (Stage4Permission) -> Unit
 ) {
-    BentoCard(modifier = Modifier.fillMaxWidth()) {
+    ClayCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = Color(0xFFFFF1F2),
+        shadowColor = Color(0x33F43F5E)
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(DangerSoftBg)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Warning, contentDescription = null, tint = DangerCrimson)
+                Icon(Icons.Rounded.Warning, contentDescription = null, tint = ClayCoral)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Eksik İzinler (${missing.size})",
                     style = MaterialTheme.typography.titleMedium,
-                    color = DangerCrimson
+                    color = ClayCoral
                 )
             }
             missing.forEach { perm ->
@@ -751,18 +708,15 @@ private fun PermissionsBanner(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                         Text(perm.title, style = MaterialTheme.typography.titleMedium)
                         Text(perm.desc, style = MaterialTheme.typography.bodyMedium)
                     }
-                    OutlinedButton(
+                    ClayButton(
+                        text = "Aç",
                         onClick = { onGrantClick(perm) },
-                        modifier = Modifier.defaultMinSize(minHeight = 44.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, DangerCrimson)
-                    ) {
-                        Text("İzin Ver", color = DangerCrimson)
-                    }
+                        containerColor = ClayCoral
+                    )
                 }
             }
         }
