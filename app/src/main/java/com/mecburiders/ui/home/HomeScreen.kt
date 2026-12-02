@@ -32,10 +32,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
@@ -82,10 +82,13 @@ import com.mecburiders.ui.theme.ClayCoral
 import com.mecburiders.ui.theme.ClayIndigo
 import com.mecburiders.ui.theme.ClayLavender
 import com.mecburiders.ui.theme.ClayMint
+import com.mecburiders.ui.theme.ClayMintSoft
+import com.mecburiders.ui.theme.ClayPinkSoft
+import com.mecburiders.ui.theme.ClayShadowMint
+import com.mecburiders.ui.theme.ClayShadowPink
 import com.mecburiders.ui.theme.ClaySurface
 import com.mecburiders.ui.theme.ClayTextPrimary
 import com.mecburiders.ui.theme.ClayTextSecondary
-import com.mecburiders.ui.theme.claySurface
 
 @Composable
 fun HomeScreen(
@@ -94,7 +97,7 @@ fun HomeScreen(
     onEditSessionClick: (Long) -> Unit,
     onOpenFocusScreen: () -> Unit,
     onOpenQuizScreen: (Long) -> Unit,
-    onOpenAppLockSetup: () -> Unit,
+    onOpenPenaltySetup: () -> Unit,
     onOpenSettingsClick: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -132,7 +135,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Header + 3D Kabarık Profil Avatarı (Ayarlar'ı açar)
+            // 1. Header + 3D Kabarık Pastel Pembe Profil Avatarı
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -150,12 +153,11 @@ fun HomeScreen(
                         )
                     }
 
-                    // 3D Kabarık Profil Avatarı
                     ClayCard(
-                        modifier = Modifier.size(52.dp),
+                        modifier = Modifier.size(54.dp),
                         containerColor = ClayLavender,
-                        shadowColor = Color(0x458B5CF6),
-                        cornerRadius = 26.dp,
+                        shadowColor = ClayShadowPink,
+                        cornerRadius = 27.dp,
                         onClick = onOpenSettingsClick
                     ) {
                         Box(
@@ -165,7 +167,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Person,
                                 contentDescription = "Ayarlar",
-                                tint = ClayIndigo,
+                                tint = ClayCoral,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
@@ -173,7 +175,6 @@ fun HomeScreen(
                 }
             }
 
-            // Aktif odak varsa üstte tek tık dönüş butonu
             if (focusState.phase == FocusPhase.RUNNING || focusState.phase == FocusPhase.READY_FOR_QUIZ) {
                 item {
                     ClayButton(
@@ -189,12 +190,12 @@ fun HomeScreen(
                 }
             }
 
-            // 2. BENTO ROW 1 (col-span-2): Büyük Hero Kartı (Sıradaki Oturum)
+            // 2. BENTO ROW 1 (col-span-2): Yoğun Pastel Pembe Hero Kartı
             item {
                 NextSessionHeroCard(nextSession = state.nextSession)
             }
 
-            // 3. BENTO ROW 2 (2 x col-span-1): Soft Lavender & Soft Mint Kare Mikro Veri Kartları (gap = 16dp)
+            // 3. BENTO ROW 2 (2 x col-span-1): Pastel Mint & Pastel Pembe Kare Veri Kartları
             item {
                 Row(
                     modifier = Modifier
@@ -202,13 +203,13 @@ fun HomeScreen(
                         .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Sol Kart: Soft Lavender (#EDE9FE) -> Seri & Hata Durumu
+                    // Sol Kart: Pastel Mint -> Seri & Soru Havuzu
                     ClayCard(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
-                        containerColor = ClayLavender,
-                        shadowColor = Color(0x3D8B5CF6)
+                        containerColor = ClayMint,
+                        shadowColor = ClayShadowMint
                     ) {
                         Column(
                             modifier = Modifier
@@ -226,13 +227,13 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .size(34.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.7f)),
+                                        .background(ClayPinkSoft),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.LocalFireDepartment,
                                         contentDescription = null,
-                                        tint = ClayIndigo,
+                                        tint = ClayCoral,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -256,14 +257,14 @@ fun HomeScreen(
                         }
                     }
 
-                    // Sağ Kart: Soft Mint (#DCFCE7) -> Uygulama Kilidi
+                    // Sağ Kart: Pastel Pembe -> Ceza Kurulumu (Kilit + SMS)
                     ClayCard(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
-                        containerColor = ClayMint,
-                        shadowColor = Color(0x3822C55E),
-                        onClick = onOpenAppLockSetup
+                        containerColor = ClayLavender,
+                        shadowColor = ClayShadowPink,
+                        onClick = onOpenPenaltySetup
                     ) {
                         Column(
                             modifier = Modifier
@@ -276,18 +277,18 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("KİLİT", style = MaterialTheme.typography.labelMedium)
+                                Text("CEZALAR", style = MaterialTheme.typography.labelMedium)
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.7f)),
+                                        .background(ClayMintSoft),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Lock,
+                                        imageVector = Icons.Rounded.Gavel,
                                         contentDescription = null,
-                                        tint = if (state.activeLockedAppCount > 0) ClayCoral else Color(0xFF15803D),
+                                        tint = ClayIndigo,
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }
@@ -297,9 +298,9 @@ fun HomeScreen(
                                 text = if (state.activeLockedAppCount > 0) {
                                     "${state.activeLockedAppCount}"
                                 } else {
-                                    "${state.targetLockedAppCount}"
+                                    "${state.targetLockedAppCount}+${state.activeSmsTemplateCount}"
                                 },
-                                fontSize = 36.sp,
+                                fontSize = 32.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = ClayTextPrimary
                             )
@@ -307,19 +308,23 @@ fun HomeScreen(
                                 text = if (state.activeLockedAppCount > 0) {
                                     "Uygulama kilitli!"
                                 } else {
-                                    "Hedef uygulama seç"
+                                    "Kilit & SMS kur"
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (state.activeLockedAppCount > 0) ClayCoral else Color(0xFF15803D)
+                                color = if (state.activeLockedAppCount > 0) ClayCoral else ClayIndigo
                             )
                         }
                     }
                 }
             }
 
-            // 4. BENTO ROW 3 (col-span-2): Yatay Aksiyon Kartı
+            // 4. BENTO ROW 3 (col-span-2): Pastel Mint Yatay Aksiyon Kartı
             item {
-                ClayCard(modifier = Modifier.fillMaxWidth()) {
+                ClayCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = ClayMintSoft,
+                    shadowColor = ClayShadowMint
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -331,7 +336,7 @@ fun HomeScreen(
                             Text("Yeni Oturum Planla", style = MaterialTheme.typography.titleLarge)
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Saat, PDF ve ceza kurallarını ekle",
+                                text = "Saat, PDF ve ceza kurallarını belirle",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
@@ -339,13 +344,12 @@ fun HomeScreen(
                             text = "Ekle",
                             icon = Icons.Rounded.Add,
                             onClick = onAddSessionClick,
-                            containerColor = ClayIndigo
+                            containerColor = ClayCoral
                         )
                     }
                 }
             }
 
-            // Eksik izinler varsa uyarı kartı
             if (missingPermissions.isNotEmpty()) {
                 item {
                     PermissionsClayBanner(
@@ -465,7 +469,11 @@ fun HomeScreen(
 
 @Composable
 private fun NextSessionHeroCard(nextSession: NextSessionInfo?) {
-    ClayCard(modifier = Modifier.fillMaxWidth()) {
+    ClayCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = ClayLavender,
+        shadowColor = ClayShadowPink
+    ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 text = "SIRADAKİ OTURUM",
@@ -517,6 +525,8 @@ private fun SessionClayCard(
 ) {
     ClayCard(
         modifier = Modifier.fillMaxWidth(),
+        containerColor = ClaySurface,
+        shadowColor = ClayShadowPink,
         onClick = onClick
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -552,7 +562,7 @@ private fun SessionClayCard(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = ClayIndigo,
                         uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = Color(0xFFCBD5E1),
+                        uncheckedTrackColor = ClayCoral.copy(alpha = 0.35f),
                         uncheckedBorderColor = Color.Transparent
                     )
                 )
@@ -570,14 +580,14 @@ private fun SessionClayCard(
                     Icon(
                         imageVector = Icons.Rounded.Description,
                         contentDescription = null,
-                        tint = Color(0xFF15803D),
+                        tint = ClayIndigo,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = session.formatPdfSummary(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF15803D),
+                        color = ClayIndigo,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -625,7 +635,7 @@ private fun SessionClayCard(
 
 @Composable
 private fun PenaltyPill(icon: ImageVector, label: String, isHeavy: Boolean) {
-    val bg = if (isHeavy) ClayCoral.copy(alpha = 0.14f) else ClayLavender
+    val bg = if (isHeavy) ClayCoral.copy(alpha = 0.16f) else ClayMintSoft
     val fg = if (isHeavy) ClayCoral else ClayIndigo
     Row(
         modifier = Modifier
@@ -686,8 +696,8 @@ private fun PermissionsClayBanner(
 ) {
     ClayCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = Color(0xFFFFF1F2),
-        shadowColor = Color(0x33F43F5E)
+        containerColor = ClayLavender,
+        shadowColor = ClayShadowPink
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

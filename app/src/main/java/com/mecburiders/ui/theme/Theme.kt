@@ -31,7 +31,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -45,16 +44,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Soft Claymorphism (Kabarık 3D & Dokunsal) Renk Token'ları
-val ClayCanvas = Color(0xFFEBF0F5)         // Ana Uygulama Arka Planı (puslu buz mavisi-gri)
-val ClaySurface = Color(0xFFF8FAFC)        // Standart Kart Yüzeyi (yumuşak bulut beyazı)
-val ClayLavender = Color(0xFFEDE9FE)       // Vurgulu Bento Kutusu 1 (Soft Lavender)
-val ClayMint = Color(0xFFDCFCE7)           // Vurgulu Bento Kutusu 2 (Soft Mint)
-val ClayTextPrimary = Color(0xFF1E293B)    // Ana Başlık ve Rakamlar (koyu arduvaz)
-val ClayTextSecondary = Color(0xFF64748B)  // İkincil Metinler (yumuşak gri)
-val ClayIndigo = Color(0xFF6366F1)         // Ana Aksiyon Rengi (Yumuşak İndigo)
-val ClayCoral = Color(0xFFF43F5E)          // İkincil Aksiyon / Ceza Rengi (Sıcak Mercan)
-val ClayShadowDefault = Color(0x4094A3B8)  // rgba(148, 163, 184, 0.25)
+// Dominant Pastel Yeşil & Pastel Pembe Soft Claymorphism Token'ları
+val ClayCanvas = Color(0xFFD7EFE1)         // Baskın pastel mint-adaçayı ana arka plan
+val ClaySurface = Color(0xFFFADBE7)        // Standart kart yüzeyi: yoğun pastel pembe
+val ClayLavender = Color(0xFFF5C2D7)       // Vurgulu Pembe Kart (Pastel Rose)
+val ClayMint = Color(0xFFB5E6CA)           // Vurgulu Yeşil Kart (Pastel Mint)
+val ClayMintSoft = Color(0xFFC9EED9)       // Yumuşak pastel yeşil yüzey / girdi alanı
+val ClayPinkSoft = Color(0xFFFCE7F0)       // Açık pastel pembe girdi / rozet alanı
+val ClayTextPrimary = Color(0xFF1E293B)    // Koyu arduvaz metin (tam siyah değil)
+val ClayTextSecondary = Color(0xFF475569)  // Okunaklı koyu gri ikincil metin
+val ClayIndigo = Color(0xFF159A63)         // Ana Aksiyon Rengi: Zümrüt Pastel Yeşil
+val ClayCoral = Color(0xFFDB3E79)          // İkincil Aksiyon / Ceza Rengi: Canlı Gül Pembe
+val ClayShadowDefault = Color(0x45629E7D)  // Pastel yeşil tonlu yumuşak dış gölge
+val ClayShadowPink = Color(0x48C94A7C)     // Pastel pembe tonlu dış gölge
+val ClayShadowMint = Color(0x4815803D)     // Pastel mint tonlu dış gölge
 
 val ClayCardRadius = 28.dp
 val ClayCardShape = RoundedCornerShape(ClayCardRadius)
@@ -68,7 +71,7 @@ private val ClayColorScheme = lightColorScheme(
     onBackground = ClayTextPrimary,
     surface = ClaySurface,
     onSurface = ClayTextPrimary,
-    surfaceVariant = ClayLavender,
+    surfaceVariant = ClayMint,
     onSurfaceVariant = ClayTextSecondary,
     error = ClayCoral,
     onError = Color.White,
@@ -143,21 +146,17 @@ fun MecburiDersTheme(content: @Composable () -> Unit) {
     )
 }
 
-/**
- * Düz çizgi kenarlık (border) olmadan gerçek Claymorphism 3D dış gölge +
- * üstten parlak beyaz iç yansıma + alttan yumuşak iç gölge çizen modifier.
- */
 fun Modifier.claySurface(
     backgroundColor: Color = ClaySurface,
-    shadowColor: Color = ClayShadowDefault,
+    shadowColor: Color = ClayShadowPink,
     cornerRadius: Dp = ClayCardRadius,
-    topHighlightAlpha: Float = 0.95f,
-    bottomShadeAlpha: Float = 0.15f
+    topHighlightAlpha: Float = 0.65f,
+    bottomShadeAlpha: Float = 0.16f
 ): Modifier = this
     .drawBehind {
         val radiusPx = cornerRadius.toPx()
-        val blurPx = 22.dp.toPx()
-        val offsetYPx = 12.dp.toPx()
+        val blurPx = 20.dp.toPx()
+        val offsetYPx = 11.dp.toPx()
         drawIntoCanvas { canvas ->
             val paint = Paint().apply {
                 isAntiAlias = true
@@ -180,7 +179,7 @@ fun Modifier.claySurface(
     .drawWithContent {
         drawContent()
         val r = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx())
-        // Üst iç parlama (inset 0 3px 6px rgba(255,255,255,0.95))
+        // 3D kabarıklık için üst iç parlama (pastel tonu boğmadan)
         drawRoundRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
@@ -188,18 +187,18 @@ fun Modifier.claySurface(
                     Color.White.copy(alpha = 0f)
                 ),
                 startY = 0f,
-                endY = 14.dp.toPx()
+                endY = 12.dp.toPx()
             ),
             cornerRadius = r
         )
-        // Alt iç gölge (inset 0 -3px 6px rgba(148,163,184,0.15))
+        // Alt yumuşak iç gölge
         drawRoundRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
                     Color.Transparent,
-                    Color(0xFF94A3B8).copy(alpha = bottomShadeAlpha)
+                    shadowColor.copy(alpha = bottomShadeAlpha)
                 ),
-                startY = (size.height - 14.dp.toPx()).coerceAtLeast(0f),
+                startY = (size.height - 12.dp.toPx()).coerceAtLeast(0f),
                 endY = size.height
             ),
             cornerRadius = r
@@ -210,7 +209,7 @@ fun Modifier.claySurface(
 fun ClayCard(
     modifier: Modifier = Modifier,
     containerColor: Color = ClaySurface,
-    shadowColor: Color = ClayShadowDefault,
+    shadowColor: Color = ClayShadowPink,
     cornerRadius: Dp = ClayCardRadius,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
@@ -241,8 +240,8 @@ fun ClayButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "clayPress")
-    val effectiveBg = if (enabled) containerColor else Color(0xFFCBD5E1)
-    val shadowTint = if (enabled) containerColor.copy(alpha = 0.35f) else ClayShadowDefault
+    val effectiveBg = if (enabled) containerColor else Color(0xFF94A3B8)
+    val shadowTint = if (enabled) containerColor.copy(alpha = 0.38f) else ClayShadowDefault
 
     Box(
         modifier = modifier
@@ -255,9 +254,9 @@ fun ClayButton(
                         isAntiAlias = true
                         color = effectiveBg.toArgb()
                         setShadowLayer(
-                            if (isPressed) 8.dp.toPx() else 16.dp.toPx(),
+                            if (isPressed) 8.dp.toPx() else 15.dp.toPx(),
                             0f,
-                            if (isPressed) 4.dp.toPx() else 10.dp.toPx(),
+                            if (isPressed) 4.dp.toPx() else 9.dp.toPx(),
                             shadowTint.toArgb()
                         )
                     }
@@ -270,7 +269,6 @@ fun ClayButton(
             .background(effectiveBg)
             .drawWithContent {
                 drawContent()
-                // Üstten beyaz iç parlama (inset 0 2px 4px rgba(255,255,255,0.4))
                 drawRect(
                     brush = Brush.verticalGradient(
                         colors = listOf(

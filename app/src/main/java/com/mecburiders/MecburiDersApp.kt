@@ -29,7 +29,7 @@ class AppContainer(application: Application) {
     val pdfPageExtractor: PdfPageExtractor by lazy { PdfPageExtractor(application) }
     val geminiApiClient: GeminiApiClient by lazy { GeminiApiClient() }
     val penaltyExecutor: PenaltyExecutor by lazy {
-        PenaltyExecutor(database.lockedAppDao(), settingsDataStore)
+        PenaltyExecutor(application, database.lockedAppDao(), database.shameMessageDao(), settingsDataStore)
     }
 
     val sessionRepository: SessionRepository by lazy {

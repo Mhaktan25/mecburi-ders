@@ -426,7 +426,7 @@ fun SessionEditScreen(
                     )
                     PenaltyToggleRow(
                         title = "Utandırıcı SMS (Ağır Ceza)",
-                        subtitle = "Ağır ceza kademesinde seçilen kişiye otomatik SMS (Aşama 5).",
+                        subtitle = "Ağır ceza kademesinde seçilen kişiye (veya Test Modunda sana) otomatik SMS gönderir.",
                         checked = state.enableShameSms,
                         isHeavy = true,
                         onCheckedChange = viewModel::setShameSms

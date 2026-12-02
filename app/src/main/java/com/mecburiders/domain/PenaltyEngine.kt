@@ -19,7 +19,7 @@ data class PenaltyDecision(
     val tier: PenaltyTier,
     val shouldLockApps: Boolean,
     val lockDurationMinutes: Int,
-    val shouldSendShameSmsStage5: Boolean,
+    val shouldSendShameSms: Boolean,
     val escalationMultiplier: Int,
     val summaryText: String
 )
@@ -36,7 +36,6 @@ object PenaltyEngine {
         val lightThreshold = session?.lightThresholdOverride ?: settings.defaultLightThreshold
         val heavyThreshold = session?.heavyThresholdOverride ?: settings.defaultHeavyThreshold
 
-        // 1. Kademeli ceza belirleme
         val baseTier = when (reason) {
             FailureReason.NO_SHOW -> PenaltyTier.HEAVY
             FailureReason.LEFT_APP -> PenaltyTier.HEAVY
@@ -55,13 +54,12 @@ object PenaltyEngine {
                 tier = PenaltyTier.NONE,
                 shouldLockApps = false,
                 lockDurationMinutes = 0,
-                shouldSendShameSmsStage5 = false,
+                shouldSendShameSms = false,
                 escalationMultiplier = 1,
                 summaryText = "Baraj geçildi, ceza uygulanmadı."
             )
         }
 
-        // 2. Artan ceza mantığı (üst üste başarısızlık sayısına göre)
         val effectiveTier = if (consecutiveFailures >= 3) PenaltyTier.HEAVY else baseTier
         val multiplier = when {
             consecutiveFailures >= 3 -> 3
@@ -80,7 +78,7 @@ object PenaltyEngine {
             parts.add("Uygulama Kilidi (${formatDuration(lockMinutes)}, ${multiplier}x)")
         }
         if (triggerSms) {
-            parts.add("Utandırıcı SMS (Aşama 5'te aktifleşecek)")
+            parts.add("Utandırıcı SMS")
         }
         if (parts.isEmpty()) {
             parts.add("Bu oturumda aktif ceza seçilmemiş")
@@ -93,7 +91,7 @@ object PenaltyEngine {
             tier = effectiveTier,
             shouldLockApps = appLockEnabled,
             lockDurationMinutes = lockMinutes,
-            shouldSendShameSmsStage5 = triggerSms,
+            shouldSendShameSms = triggerSms,
             escalationMultiplier = multiplier,
             summaryText = summary
         )

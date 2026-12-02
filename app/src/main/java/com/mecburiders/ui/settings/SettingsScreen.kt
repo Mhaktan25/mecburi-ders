@@ -58,6 +58,7 @@ import com.mecburiders.ui.theme.ClayCanvas
 import com.mecburiders.ui.theme.ClayCard
 import com.mecburiders.ui.theme.ClayIndigo
 import com.mecburiders.ui.theme.ClayLavender
+import com.mecburiders.ui.theme.ClayPinkSoft
 import com.mecburiders.ui.theme.ClaySurface
 import com.mecburiders.ui.theme.ClayTextPrimary
 import kotlinx.coroutines.launch
@@ -98,8 +99,8 @@ fun SettingsScreen(
     )
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = Color.White.copy(alpha = 0.85f),
-        unfocusedContainerColor = Color.White.copy(alpha = 0.85f),
+        focusedContainerColor = ClayPinkSoft,
+        unfocusedContainerColor = ClayPinkSoft,
         focusedBorderColor = ClayIndigo,
         unfocusedBorderColor = Color.Transparent
     )
@@ -191,7 +192,7 @@ fun SettingsScreen(
                                 border = null,
                                 label = { Text(label) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Color.White.copy(alpha = 0.75f),
+                                    containerColor = ClayPinkSoft,
                                     selectedContainerColor = ClayIndigo,
                                     selectedLabelColor = Color.White
                                 )

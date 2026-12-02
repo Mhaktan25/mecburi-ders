@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.mecburiders.data.local.SecureKeyStorage
 import com.mecburiders.data.local.SettingsDataStore
 import com.mecburiders.data.local.dao.LockedAppDao
+import com.mecburiders.data.local.dao.ShameMessageDao
 import com.mecburiders.data.local.entity.StudySessionEntity
 import com.mecburiders.data.repository.QuizRepository
 import com.mecburiders.data.repository.SessionRepository
@@ -33,6 +34,8 @@ data class HomeUiState(
     val totalPoolQuestions: Int = 0,
     val targetLockedAppCount: Int = 0,
     val activeLockedAppCount: Int = 0,
+    val activeSmsTemplateCount: Int = 0,
+    val isTestMode: Boolean = true,
     val hasGeminiKey: Boolean = false,
     val greeting: String = "İyi çalışmalar"
 )
@@ -41,6 +44,7 @@ class HomeViewModel(
     private val repository: SessionRepository,
     quizRepository: QuizRepository,
     lockedAppDao: LockedAppDao,
+    shameMessageDao: ShameMessageDao,
     settingsDataStore: SettingsDataStore,
     private val secureKeyStorage: SecureKeyStorage
 ) : ViewModel() {
@@ -52,13 +56,19 @@ class HomeViewModel(
         }
     }
 
+    private val penaltyCountsFlow = combine(
+        lockedAppDao.observeAll(),
+        shameMessageDao.observeAll()
+    ) { locked, messages -> locked to messages }
+
     val uiState: StateFlow<HomeUiState> = combine(
         repository.observeAllSessions(),
         settingsDataStore.settingsFlow,
         quizRepository.observeTotalQuestionCount(),
-        lockedAppDao.observeAll(),
+        penaltyCountsFlow,
         tickerFlow
-    ) { allSessions, settings, poolCount, lockedApps, now ->
+    ) { allSessions, settings, poolCount, penaltyPair, now ->
+        val (lockedApps, messages) = penaltyPair
         val today = now.toLocalDate()
         val todayList = allSessions.filter { it.isScheduledForDate(today) }
         val otherList = allSessions.filterNot { it.isScheduledForDate(today) }
@@ -92,6 +102,8 @@ class HomeViewModel(
             totalPoolQuestions = poolCount,
             targetLockedAppCount = lockedApps.count { it.isPenaltyTarget },
             activeLockedAppCount = lockedApps.count { it.lockedUntilMillis > nowMillis },
+            activeSmsTemplateCount = messages.count { it.isActive },
+            isTestMode = settings.isTestMode,
             hasGeminiKey = secureKeyStorage.hasGeminiApiKey(),
             greeting = greeting
         )
@@ -125,6 +137,7 @@ class HomeViewModel(
             repository: SessionRepository,
             quizRepository: QuizRepository,
             lockedAppDao: LockedAppDao,
+            shameMessageDao: ShameMessageDao,
             settingsDataStore: SettingsDataStore,
             secureKeyStorage: SecureKeyStorage
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
@@ -134,6 +147,7 @@ class HomeViewModel(
                     repository,
                     quizRepository,
                     lockedAppDao,
+                    shameMessageDao,
                     settingsDataStore,
                     secureKeyStorage
                 ) as T

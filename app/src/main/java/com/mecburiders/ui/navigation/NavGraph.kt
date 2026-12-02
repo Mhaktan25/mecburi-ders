@@ -12,7 +12,7 @@ import com.mecburiders.AppContainer
 import com.mecburiders.ui.focus.FocusScreen
 import com.mecburiders.ui.home.HomeScreen
 import com.mecburiders.ui.home.HomeViewModel
-import com.mecburiders.ui.penalty.AppLockSetupScreen
+import com.mecburiders.ui.penalty.PenaltySetupScreen
 import com.mecburiders.ui.quiz.QuizScreen
 import com.mecburiders.ui.quiz.QuizViewModel
 import com.mecburiders.ui.session_edit.SessionEditScreen
@@ -41,6 +41,7 @@ fun MecburiDersNavGraph(
                     container.sessionRepository,
                     container.quizRepository,
                     container.database.lockedAppDao(),
+                    container.database.shameMessageDao(),
                     container.settingsDataStore,
                     container.secureKeyStorage
                 )
@@ -59,8 +60,8 @@ fun MecburiDersNavGraph(
                         launchSingleTop = true
                     }
                 },
-                onOpenAppLockSetup = {
-                    navController.navigate("app_lock_setup") {
+                onOpenPenaltySetup = {
+                    navController.navigate("penalty_setup") {
                         launchSingleTop = true
                     }
                 },
@@ -128,9 +129,11 @@ fun MecburiDersNavGraph(
             )
         }
 
-        composable("app_lock_setup") {
-            AppLockSetupScreen(
+        composable("penalty_setup") {
+            PenaltySetupScreen(
                 lockedAppDao = container.database.lockedAppDao(),
+                shameMessageDao = container.database.shameMessageDao(),
+                settingsDataStore = container.settingsDataStore,
                 penaltyExecutor = container.penaltyExecutor,
                 onBack = { navController.popBackStack() }
             )

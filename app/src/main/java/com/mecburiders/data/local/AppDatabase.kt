@@ -8,6 +8,7 @@ import com.mecburiders.data.local.dao.LockedAppDao
 import com.mecburiders.data.local.dao.QuestionDao
 import com.mecburiders.data.local.dao.SessionDao
 import com.mecburiders.data.local.dao.SessionLogDao
+import com.mecburiders.data.local.dao.ShameMessageDao
 import com.mecburiders.data.local.entity.LockedAppEntity
 import com.mecburiders.data.local.entity.QuestionEntity
 import com.mecburiders.data.local.entity.SessionLogEntity
@@ -30,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun sessionLogDao(): SessionLogDao
     abstract fun questionDao(): QuestionDao
     abstract fun lockedAppDao(): LockedAppDao
+    abstract fun shameMessageDao(): ShameMessageDao
 
     companion object {
         @Volatile

@@ -21,10 +21,13 @@ data class AppSettings(
     val defaultHeavyThreshold: Int = 30,
     val startToleranceMinutes: Int = 10,
     val leaveAppToleranceSeconds: Int = 60,
-    val defaultLockDurationMinutes: Int = 1440, // 24 saat
+    val defaultLockDurationMinutes: Int = 1440,
     val quizQuestionCount: Int = 5,
     val quizSecondsPerQuestion: Int = 45,
     val geminiModelName: String = "gemini-4-hydrogen",
+    val shameSmsRecipientName: String = "",
+    val shameSmsRecipientPhone: String = "",
+    val shameSmsTestPhone: String = "",
     val isTestMode: Boolean = true
 )
 
@@ -41,6 +44,9 @@ class SettingsDataStore(private val context: Context) {
         val QUIZ_QUESTION_COUNT = intPreferencesKey("quiz_question_count")
         val QUIZ_SEC_PER_QUESTION = intPreferencesKey("quiz_sec_per_question")
         val GEMINI_MODEL_NAME = stringPreferencesKey("gemini_model_name")
+        val SMS_RECIPIENT_NAME = stringPreferencesKey("sms_recipient_name")
+        val SMS_RECIPIENT_PHONE = stringPreferencesKey("sms_recipient_phone")
+        val SMS_TEST_PHONE = stringPreferencesKey("sms_test_phone")
         val IS_TEST_MODE = booleanPreferencesKey("is_test_mode")
     }
 
@@ -56,6 +62,9 @@ class SettingsDataStore(private val context: Context) {
             quizQuestionCount = prefs[Keys.QUIZ_QUESTION_COUNT] ?: 5,
             quizSecondsPerQuestion = prefs[Keys.QUIZ_SEC_PER_QUESTION] ?: 45,
             geminiModelName = prefs[Keys.GEMINI_MODEL_NAME] ?: "gemini-4-hydrogen",
+            shameSmsRecipientName = prefs[Keys.SMS_RECIPIENT_NAME].orEmpty(),
+            shameSmsRecipientPhone = prefs[Keys.SMS_RECIPIENT_PHONE].orEmpty(),
+            shameSmsTestPhone = prefs[Keys.SMS_TEST_PHONE].orEmpty(),
             isTestMode = prefs[Keys.IS_TEST_MODE] ?: true
         )
     }
@@ -77,6 +86,20 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.LIGHT_THRESHOLD] = lightThreshold.coerceIn(10, 100)
             prefs[Keys.HEAVY_THRESHOLD] = heavyThreshold.coerceIn(1, 95)
             prefs[Keys.LOCK_DURATION_MIN] = lockDurationMinutes.coerceIn(1, 10080)
+        }
+    }
+
+    suspend fun updateSmsSettings(
+        recipientName: String,
+        recipientPhone: String,
+        testPhone: String,
+        isTestMode: Boolean
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.SMS_RECIPIENT_NAME] = recipientName.trim()
+            prefs[Keys.SMS_RECIPIENT_PHONE] = recipientPhone.trim()
+            prefs[Keys.SMS_TEST_PHONE] = testPhone.trim()
+            prefs[Keys.IS_TEST_MODE] = isTestMode
         }
     }
 
